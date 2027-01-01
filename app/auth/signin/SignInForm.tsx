@@ -3,7 +3,7 @@ import { ErrorMessage, Spinner } from "@/app/components";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, TextField } from "@radix-ui/themes";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FaRegEye, FaRegEyeSlash } from "react-icons/fa6";
@@ -32,7 +32,6 @@ const SignInForm = () => (
 );
 
 const SignInFormInner = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/";
   const urlError = searchParams.get("error");
@@ -61,8 +60,14 @@ const SignInFormInner = () => {
       setError("Invalid email or password.");
       setSubmitting(false);
     } else {
-      router.push(callbackUrl);
-      router.refresh();
+      // A full page load, because the client router still holds the redirects
+      // to sign-in that it prefetched while this visitor was signed out.
+      // callbackUrl comes from the address bar, so only follow it within Ustad.
+      const { origin } = window.location;
+      const isOurs =
+        URL.canParse(callbackUrl, origin) &&
+        new URL(callbackUrl, origin).origin === origin;
+      window.location.assign(isOurs ? callbackUrl : "/");
     }
   });
 
