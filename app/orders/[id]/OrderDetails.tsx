@@ -44,15 +44,15 @@ const Party = ({
       referrerPolicy="no-referrer"
     />
     <div className="min-w-0">
-      <p className="flex items-center gap-1.5 truncate font-semibold leading-tight">
+      <p className="flex items-center gap-1.5 truncate font-medium leading-tight">
         {name ?? "Ustad user"}
         {isViewer && (
-          <span className="rounded-full bg-safety px-1.5 py-0.5 text-[10px] font-bold text-ink">
+          <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-medium text-on-ink">
             You
           </span>
         )}
       </p>
-      <p className="text-xs text-gray-500">{role}</p>
+      <p className="text-sm text-body">{role}</p>
     </div>
   </div>
 );
@@ -74,19 +74,19 @@ const OrderDetails = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+      <div className="rounded-2xl bg-softer p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+            <p className="text-sm text-body">
               Order · #{order.id.slice(-6)}
             </p>
             <Link href={`/gigs/${order.gigId}`} className="hover:underline">
-              <h1 className="mb-0 mt-1">{order.gigUser.title}</h1>
+              <h1 className="mb-0! mt-1 sm:text-display-lg!">{order.gigUser.title}</h1>
             </Link>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
-        <div className="mt-5 border-t border-gray-100 pt-4">
+        <div className="mt-5 pt-2">
           <OrderStatusStepper status={order.status} />
         </div>
       </div>
@@ -98,21 +98,21 @@ const OrderDetails = ({
         )}
       >
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-xl bg-gray-50 p-3.5">
-            <p className="text-xs text-gray-500">{tile.label}</p>
-            <p className="mt-1 font-bold">{tile.value}</p>
+          <div key={tile.label} className="rounded-2xl bg-softer p-5">
+            <p className="text-sm text-body">{tile.label}</p>
+            <p className="mt-1 text-display-sm font-bold">{tile.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4">
+      <div className="flex flex-col gap-4 rounded-2xl bg-softer p-5 sm:flex-row sm:items-center">
         <Party
           name={order.user.name}
           image={order.user.image}
           role="Customer"
           isViewer={viewerRole === "customer"}
         />
-        <FaArrowRightLong className="shrink-0 text-gray-300" size={16} />
+        <FaArrowRightLong className="hidden shrink-0 text-mute sm:block" size={16} />
         <Party
           name={order.gigUser.user.name}
           image={order.gigUser.user.image}
@@ -122,8 +122,8 @@ const OrderDetails = ({
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-semibold">Requirements</p>
-        <div className="prose prose-sm max-w-none rounded-2xl border border-gray-200 bg-white p-5">
+        <h2 className="mb-2">Requirements</h2>
+        <div className="prose max-w-none">
           <ReactMarkdown>{order.requirements}</ReactMarkdown>
         </div>
       </div>

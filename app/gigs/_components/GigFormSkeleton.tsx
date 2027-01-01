@@ -4,7 +4,7 @@ import { Skeleton } from "@/app/components";
 
 const GigFormSkeleton = () => {
   return (
-    <Box className="max-w-xl">
+    <Box className="mx-auto max-w-xl">
       <Skeleton height="2rem" />
       <Skeleton height="20rem" />
     </Box>

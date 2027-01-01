@@ -1,6 +1,6 @@
 import PageContainer from "@/app/components/PageContainer";
 import prisma from "@/prisma/client";
-import { Box, Flex, Grid } from "@radix-ui/themes";
+import { Box, Flex } from "@radix-ui/themes";
 import { notFound } from "next/navigation";
 import GigOrder from "@/app/gigs/_components/GigOrder";
 import ChatButton from "./ChatButton";
@@ -35,13 +35,13 @@ const GigDetailPage = async ({ params }: Props) => {
 
   return (
     <PageContainer>
-    <Grid columns={{ initial: "1", sm: "5" }} gap="5">
-      <Box className="md:col-span-4">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_260px]">
+      <Box>
         <GigDetails gig={gig} />
       </Box>
       {session && (
         <Box>
-          <Flex direction="column" gap="4">
+          <Flex direction="column" gap="3">
             {session.user.id === gig.userId ? (
               <>
                 <EditGigButton gigId={gig.id} />
@@ -56,7 +56,7 @@ const GigDetailPage = async ({ params }: Props) => {
           </Flex>
         </Box>
       )}
-    </Grid>
+    </div>
     </PageContainer>
   );
 };

@@ -154,11 +154,11 @@ const ChatRoom = ({
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-3">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-gray-200 bg-white px-3 py-2.5">
+      <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-softer px-3 py-2.5">
         <Link
           href="/chats"
           aria-label="Back to chats"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-ink"
+          className="icon-button bg-transparent!"
         >
           <FaArrowLeft size={14} />
         </Link>
@@ -172,23 +172,19 @@ const ChatRoom = ({
           />
           <span
             className={cn(
-              "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white",
-              isOnline ? "bg-green-500" : "bg-gray-300"
+              "absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-softer",
+              isOnline ? "bg-ink" : "bg-mute"
             )}
           />
         </div>
         <div className="min-w-0">
-          <p className="truncate font-semibold leading-tight">
+          <p className="truncate font-medium leading-tight">
             {otherUser.name ?? "Ustad user"}
           </p>
           <p
             className={cn(
               "text-xs",
-              isTyping
-                ? "font-medium text-ink"
-                : isOnline
-                ? "text-green-600"
-                : "text-gray-400"
+              isTyping || isOnline ? "font-medium text-ink" : "text-body"
             )}
           >
             {statusText}
@@ -197,13 +193,13 @@ const ChatRoom = ({
       </div>
 
       {/* Thread */}
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-1 py-2">
         {messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <span className="text-3xl">👋</span>
-            <p className="font-semibold">Say salam to start</p>
-            <p className="max-w-xs text-sm text-gray-500">
-              Introduce yourself and describe the job — rates and details are
+            <p className="font-medium">Say salam to start</p>
+            <p className="max-w-xs text-sm text-body">
+              Introduce yourself and describe the job. Rates and details are
               easier to agree on in chat.
             </p>
           </div>
@@ -217,38 +213,37 @@ const ChatRoom = ({
             <div key={message.id}>
               {showDay && (
                 <div className="my-4 flex items-center gap-3 first:mt-0">
-                  <div className="h-px flex-1 bg-gray-200" />
-                  <span className="text-xs font-medium text-gray-400">
+                  <div className="h-px flex-1 bg-pressed" />
+                  <span className="text-xs text-body">
                     {dayLabel(message.at)}
                   </span>
-                  <div className="h-px flex-1 bg-gray-200" />
+                  <div className="h-px flex-1 bg-pressed" />
                 </div>
               )}
-              <div className={cn("chat", isMine ? "chat-end" : "chat-start")}>
+              <div className={cn(
+                  "flex flex-col gap-1 py-1",
+                  isMine ? "items-end" : "items-start"
+                )}>
                 <div
                   className={cn(
-                    "chat-bubble text-[15px]",
+                    "max-w-[85%] wrap-anywhere rounded-2xl px-4 py-2.5",
                     isMine
-                      ? "bg-ink text-white"
-                      : "border border-gray-200 bg-white text-ink"
+                      ? "bg-ink text-on-ink"
+                      : "bg-soft text-ink"
                   )}
                 >
                   {message.text}
                 </div>
-                <div className="chat-footer">
-                  <time className="text-[11px] text-gray-400">
-                    {formatTime(message.at)}
-                  </time>
-                </div>
+                <time className="text-xs text-body">
+                  {formatTime(message.at)}
+                </time>
               </div>
             </div>
           );
         })}
         {isTyping && (
-          <div className="chat chat-start">
-            <div className="chat-bubble border border-gray-200 bg-white text-ink">
-              <span className="loading loading-dots loading-sm" />
-            </div>
+          <div className="w-fit rounded-2xl bg-soft px-4 py-2.5">
+            <span className="loading loading-dots loading-sm" />
           </div>
         )}
         <div ref={bottomRef} />
@@ -256,7 +251,7 @@ const ChatRoom = ({
 
       {/* Composer */}
       <form onSubmit={sendMessage} className="flex shrink-0 items-center gap-2">
-        <div className="flex h-11 flex-1 items-center rounded-full bg-gray-100 px-4 transition focus-within:ring-2 focus-within:ring-ink">
+        <div className="flex h-13 flex-1 items-center rounded-lg bg-softer px-4 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
           <input
             value={text}
             onChange={(e) => {
@@ -266,14 +261,14 @@ const ChatRoom = ({
             placeholder={
               isConnected ? "Type a message…" : "Connecting…"
             }
-            className="w-full bg-transparent text-[15px] outline-none placeholder:text-gray-500"
+            className="w-full bg-transparent outline-none placeholder:text-body"
           />
         </div>
         <button
           type="submit"
           aria-label="Send message"
           disabled={!isConnected || !text.trim()}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white transition hover:bg-ink-soft disabled:opacity-35"
+          className="icon-button bg-ink! text-on-ink! transition hover:bg-ink-soft! disabled:opacity-40"
         >
           <FaPaperPlane size={15} className="-translate-x-px" />
         </button>

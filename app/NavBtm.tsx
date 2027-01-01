@@ -43,7 +43,7 @@ const NavBtm = () => {
       icon: (
         <Avatar
           src={session?.user?.image ?? undefined}
-          fallback="?"
+          fallback={session?.user?.name?.[0]?.toUpperCase() ?? "?"}
           size="1"
           radius="full"
           referrerPolicy="no-referrer"
@@ -53,7 +53,7 @@ const NavBtm = () => {
   ];
 
   return (
-    <nav className="dock z-40 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden">
+    <nav className="dock z-40 border-t border-pressed bg-canvas font-medium lg:hidden">
       {links.map((link) => {
         const isActive =
           link.root === "/"

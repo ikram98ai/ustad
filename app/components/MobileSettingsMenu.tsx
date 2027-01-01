@@ -26,7 +26,7 @@ const MobileSettingsMenu = () => {
         <button
           type="button"
           aria-label="Settings"
-          className="grid h-10 w-10 place-items-center rounded-full text-gray-600 transition hover:bg-gray-100 hover:text-ink"
+          className="icon-button"
         >
           <FaGear size={17} />
         </button>
@@ -38,10 +38,7 @@ const MobileSettingsMenu = () => {
         </DropdownMenu.Item>
         <DropdownMenu.Separator />
         {session ? (
-          <DropdownMenu.Item
-            color="red"
-            onSelect={() => signOut({ callbackUrl: "/" })}
-          >
+          <DropdownMenu.Item onSelect={() => signOut({ callbackUrl: "/" })}>
             <FaArrowRightFromBracket size={14} />
             Log out
           </DropdownMenu.Item>

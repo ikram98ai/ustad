@@ -32,13 +32,13 @@ const GigList = ({
 
   if (gigs.length === 0)
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 px-6 py-16 text-center">
-        <FaMapLocationDot size={36} className="text-gray-300" />
-        <p className="font-semibold">No pros match your search</p>
-        <p className="text-sm text-gray-500">
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-softer px-6 py-16 text-center">
+        <FaMapLocationDot size={36} className="text-mute" />
+        <p className="font-medium">No pros match your search</p>
+        <p className="text-sm text-body">
           Try a different keyword or clear some filters.
         </p>
-        <Button variant="soft" color="gray" onClick={onReset}>
+        <Button variant="solid" onClick={onReset}>
           Clear all filters
         </Button>
       </div>
@@ -60,10 +60,8 @@ const GigList = ({
           <article
             key={gig.id}
             className={cn(
-              "relative rounded-2xl border bg-white p-4 transition hover:shadow-md",
-              gig.id === selectedId
-                ? "border-ink ring-1 ring-ink"
-                : "border-gray-200"
+              "relative rounded-2xl bg-softer p-4 transition hover:bg-soft",
+              gig.id === selectedId && "ring-2 ring-ink"
             )}
           >
             <div className="flex items-start gap-3">
@@ -78,7 +76,7 @@ const GigList = ({
                   <button
                     type="button"
                     onClick={() => onOpenDetail(gig)}
-                    className="truncate text-left font-semibold hover:underline after:absolute after:inset-0"
+                    className="truncate text-left font-medium hover:underline after:absolute after:inset-0"
                   >
                     {gig.title}
                   </button>
@@ -86,12 +84,12 @@ const GigList = ({
                     {formatRate(gig.rate, gig.job_type)}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-sm text-gray-500">
+                <p className="mt-0.5 truncate text-sm text-body">
                   {gig.user.name ?? "Ustad"} · {gig.profession.title}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-body">
                   {isNew && (
-                    <span className="rounded-full bg-safety px-2 py-0.5 font-bold text-ink">
+                    <span className="rounded-full bg-canvas px-2 py-0.5 font-medium text-ink">
                       New
                     </span>
                   )}
@@ -106,13 +104,13 @@ const GigList = ({
               </div>
             </div>
 
-            <div className="relative z-10 mt-3 flex items-center gap-2 border-t border-gray-100 pt-3">
-              <GigOrder gigId={gig.id} ownerId={gig.userId} />
+            <div className="relative z-10 mt-3 flex items-center gap-2">
+              <GigOrder gigId={gig.id} ownerId={gig.userId} subtle />
               {gig.latitude != null && (
                 <button
                   type="button"
                   onClick={() => onShowOnMap(gig.id)}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                  className="pill pill-sm transition hover:bg-pressed"
                 >
                   <FaMapLocationDot size={14} />
                   Show on map

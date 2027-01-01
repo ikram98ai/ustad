@@ -56,31 +56,31 @@ const OrdersPage = async (props: Props) => {
 
   return (
     <PageContainer className="max-w-3xl">
-      <Flex direction="column" gap="3">
+      <Flex direction="column" gap="4">
         <div>
-          <h1 className="mb-1">Orders</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="mb-1!">Orders</h1>
+          <p className="text-body">
             Offers you’ve placed and work coming into your gigs.
           </p>
         </div>
         <OrderTypeTabs searchParams={searchParams} active={type} />
         <OrderActions />
         {orders.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 px-6 py-16 text-center">
-            <FaClipboardList size={36} className="text-gray-300" />
-            <p className="font-semibold">
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-softer px-6 py-16 text-center">
+            <FaClipboardList size={36} className="text-mute" />
+            <p className="font-medium">
               {type === "received"
                 ? "No orders received yet"
                 : "No orders placed yet"}
             </p>
-            <p className="max-w-xs text-sm text-gray-500">
+            <p className="max-w-xs text-sm text-body">
               {type === "received"
                 ? "Orders customers place on your gigs will show up here."
                 : "Find an ustad on the map and place your first order."}
             </p>
             <Link
               href={type === "received" ? "/gigs/new" : "/"}
-              className="mt-1 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft"
+              className="pill pill-black mt-2"
             >
               {type === "received" ? "Create a gig" : "Explore ustads"}
             </Link>

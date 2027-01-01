@@ -4,42 +4,88 @@
   themes: winter --default;
 }
 
+/* Class-based dark mode: the `dark` class is set on <html> before hydration
+   (see the inline script in app/layout.tsx) and toggled from the top nav. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Brand tokens — Uber-style high-contrast palette.
- * ink: primary actions / pins / text. safety: brand yellow accent (hard hat).
- * brand: logo navy, reserved for the wordmark.
+ * Design tokens: a black-and-white duet plus grays, with no accent colour.
+ * Use these names instead of Tailwind's gray-*, white and black. Dark mode
+ * only swaps the values below, so screens need no dark: variants.
  */
 @theme {
-  --color-ink: #14181f;
-  --color-ink-soft: #2a303c;
-  --color-brand: #1f3a5f;
-  --color-safety: #ffd100;
-  --color-surface: #f6f6f6;
+  --color-canvas: #ffffff; /* page */
+  --color-softer: #f3f3f3; /* cards, inputs on white */
+  --color-soft: #efefef; /* chips, subtle pills */
+  --color-pressed: #e2e2e2; /* hover and pressed fills, hairlines */
+  --color-ink: #000000; /* headings, primary pills */
+  --color-ink-soft: #282828; /* primary pill on hover */
+  --color-on-ink: #ffffff; /* text on ink */
+  --color-body: #5e5e5e; /* secondary text */
+  --color-mute: #afafaf; /* decorative icons and dots; too light for text */
+  --color-band: #000000; /* black promo bands: dark in both themes */
+
+  --shadow-card: 0 4px 16px 0 rgb(0 0 0 / 0.16);
+  --shadow-float: 0 2px 8px 0 rgb(0 0 0 / 0.16);
+
+  --text-display-xxl: 52px;
+  --text-display-xxl--line-height: 64px;
+  --text-display-xl: 36px;
+  --text-display-xl--line-height: 44px;
+  --text-display-lg: 32px;
+  --text-display-lg--line-height: 40px;
+  --text-display-md: 24px;
+  --text-display-md--line-height: 32px;
+  --text-display-sm: 20px;
+  --text-display-sm--line-height: 28px;
 }
 
-/* Re-skin daisyUI (winter) to the same palette so chat bubbles,
-   dock, badges etc. match the rest of the app. */
+.dark {
+  color-scheme: dark;
+  --color-canvas: #000000;
+  --color-softer: #161616;
+  --color-soft: #282828;
+  --color-pressed: #333333;
+  --color-ink: #ffffff;
+  --color-ink-soft: #e2e2e2;
+  --color-on-ink: #000000;
+  --color-body: #afafaf;
+  --color-mute: #6b6b6b;
+  --color-band: #161616;
+}
+
+/* daisyUI (dock, badge, loading) follows the same tokens. */
 :root {
-  --color-primary: oklch(22% 0.02 264);
-  --color-primary-content: oklch(98% 0 0);
-  --color-secondary: oklch(33% 0.06 259);
-  --color-secondary-content: oklch(98% 0 0);
-  --color-accent: oklch(87% 0.17 92);
-  --color-accent-content: oklch(24% 0.02 264);
+  --color-base-100: var(--color-canvas);
+  --color-base-content: var(--color-ink);
+  --color-primary: var(--color-ink);
+  --color-primary-content: var(--color-on-ink);
 }
-
-/* Class-based dark mode: the `dark` class is set on <html> before hydration
-   (see the inline script in app/layout.tsx) and toggled from the sidebar. */
-@custom-variant dark (&:where(.dark, .dark *));
 
 body {
   color: var(--color-ink);
-  background: #fff;
+  background: var(--color-canvas);
 }
 
 @layer base {
+  h1,
+  h2 {
+    font-weight: 700;
+    font-feature-settings: "ss01";
+  }
   h1 {
-    @apply font-extrabold text-2xl tracking-tight mb-3;
+    @apply mb-3 text-display-md sm:text-display-xl;
+  }
+  h2 {
+    @apply text-display-sm;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
@@ -50,28 +96,282 @@ body {
   }
 }
 
-/* ---------- Map (Leaflet) ---------- */
+/* ---------- Pills ----------
+   The one shape for everything you can press. Radix buttons get the same look
+   in the Radix section below. */
+
+@utility pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+@utility pill-sm {
+  min-height: 36px;
+  padding: 8px 16px;
+  font-size: 14px;
+  line-height: 16px;
+}
+@utility pill-black {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  &:hover {
+    background: var(--color-ink-soft);
+  }
+}
+@utility pill-gray {
+  background: var(--color-soft);
+  color: var(--color-ink);
+  &:hover {
+    background: var(--color-pressed);
+  }
+}
+/* Sits on black bands and maps, so it stays white in both themes. */
+@utility pill-white {
+  background: #fff;
+  color: #000;
+  &:hover {
+    background: #e2e2e2;
+  }
+}
+@utility icon-button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--color-soft);
+  color: var(--color-ink);
+  transition: background-color 0.15s ease;
+  &:hover {
+    background: var(--color-pressed);
+  }
+}
+
+/* ---------- Radix Themes ----------
+   Radix ships its styles outside any cascade layer, so these are too. */
+
+.radix-themes {
+  --cursor-button: pointer;
+  --color-background: var(--color-canvas);
+  --color-panel-solid: var(--color-canvas);
+}
+
+.radix-themes .rt-BaseButton.rt-Button {
+  height: auto;
+  min-height: 44px;
+  padding: 10px 20px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+.radix-themes .rt-BaseButton.rt-variant-solid {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  filter: none;
+}
+.radix-themes .rt-BaseButton.rt-variant-soft {
+  background: var(--color-soft);
+  color: var(--color-ink);
+}
+.radix-themes .rt-BaseButton:disabled {
+  opacity: 0.4;
+}
+.radix-themes .rt-BaseButton:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .radix-themes .rt-BaseButton.rt-variant-solid:not(:disabled):hover {
+    background: var(--color-ink-soft);
+  }
+  .radix-themes .rt-BaseButton.rt-variant-soft:not(:disabled):hover {
+    background: var(--color-pressed);
+  }
+}
+
+/* Fields: filled, borderless, 8px corners */
+.radix-themes .rt-TextFieldRoot,
+.radix-themes .rt-TextAreaRoot,
+.radix-themes .rt-SelectTrigger {
+  border-radius: 8px;
+  background: var(--color-softer);
+  box-shadow: none;
+  color: var(--color-ink);
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.radix-themes .rt-TextFieldRoot,
+.radix-themes .rt-SelectTrigger {
+  width: 100%;
+  height: 52px;
+}
+.radix-themes .rt-TextFieldInput {
+  border-radius: 8px;
+  padding-inline: 16px;
+  text-indent: 0;
+}
+.radix-themes .rt-TextFieldSlot {
+  padding-inline: 16px;
+}
+.radix-themes .rt-SelectTrigger {
+  padding-inline: 16px;
+}
+.radix-themes .rt-SelectTrigger.rt-variant-surface::before {
+  box-shadow: none;
+}
+.radix-themes .rt-TextAreaInput {
+  min-height: 112px;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.radix-themes .rt-TextFieldInput::placeholder,
+.radix-themes .rt-TextAreaInput::placeholder,
+.radix-themes .rt-SelectTrigger[data-placeholder] .rt-SelectTriggerInner {
+  color: var(--color-body);
+  opacity: 1;
+}
+.radix-themes .rt-TextFieldRoot:focus-within,
+.radix-themes .rt-TextAreaRoot:focus-within,
+.radix-themes .rt-SelectTrigger:focus-visible,
+.radix-themes .rt-SelectTrigger[data-state="open"] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+.radix-themes .rt-BaseDialogContent {
+  --dialog-content-padding: 24px;
+  border-radius: 16px;
+  background: var(--color-canvas);
+  box-shadow: var(--shadow-card);
+}
+/* Raised surfaces in the dark: lift the panel, and everything in it a step */
+.dark .radix-themes .rt-BaseDialogContent,
+.dark .radix-themes .rt-BaseMenuContent,
+.dark .radix-themes .rt-SelectContent {
+  --color-softer: #282828;
+  --color-soft: #333333;
+  --color-pressed: #444444;
+  background: #161616;
+}
+.radix-themes .rt-BaseDialogContent .rt-Heading {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: 0;
+}
+.radix-themes .rt-BaseDialogContent .rt-Text {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+.radix-themes .rt-BaseMenuContent,
+.radix-themes .rt-SelectContent {
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+.radix-themes .rt-AvatarFallback {
+  background: var(--color-pressed);
+  color: var(--color-ink);
+}
+
+/* ---------- Markdown ---------- */
+
+.prose {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-links: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-quotes: var(--color-body);
+  --tw-prose-bullets: var(--color-mute);
+  --tw-prose-counters: var(--color-body);
+  --tw-prose-hr: var(--color-pressed);
+}
+
+/* The description editor on the gig form */
+.EasyMDEContainer .editor-toolbar {
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--color-soft);
+}
+.EasyMDEContainer .editor-toolbar button {
+  color: var(--color-ink);
+}
+.EasyMDEContainer .editor-toolbar button:hover,
+.EasyMDEContainer .editor-toolbar button.active {
+  border-color: transparent;
+  background: var(--color-pressed);
+}
+.EasyMDEContainer .CodeMirror {
+  border: 0;
+  border-radius: 0 0 8px 8px;
+  padding: 12px 16px;
+  background: var(--color-softer);
+  color: var(--color-ink);
+}
+.EasyMDEContainer .CodeMirror-cursor {
+  border-color: var(--color-ink);
+}
+.EasyMDEContainer .CodeMirror .CodeMirror-placeholder,
+.EasyMDEContainer .editor-statusbar {
+  color: var(--color-body);
+}
+
+.react-loading-skeleton {
+  --base-color: var(--color-soft);
+  --highlight-color: var(--color-pressed);
+}
+
+/* ---------- Map (Leaflet) ----------
+   The street map is light in both themes, so these colours are fixed. */
 
 .leaflet-container {
   width: 100%;
   height: 100%;
   font-family: inherit;
-  background: #e8e8e8;
+  background: #efefef;
+}
+.leaflet-container .leaflet-bar {
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--shadow-float);
+}
+.leaflet-container .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  color: #000;
 }
 
-/* Price-pill marker, Uber/Airbnb style. Anchored by its stem tip. */
+/* Price-pill marker. Anchored by its stem tip. */
 .gig-pin {
   display: inline-flex;
   align-items: center;
-  background: #14181f;
+  background: #000;
   color: #fff;
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 500;
+  font-size: 14px;
   line-height: 1;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-radius: 999px;
   border: 2px solid #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-float);
   white-space: nowrap;
   width: max-content;
   position: relative;
@@ -86,19 +386,17 @@ body {
   bottom: -7px;
   transform: translateX(-50%);
   border: 6px solid transparent;
-  border-top-color: #14181f;
+  border-top-color: #000;
   border-bottom: 0;
 }
 .gig-pin:hover {
   transform: translate(-50%, calc(-100% - 6px)) scale(1.08);
 }
+/* The selected pin flips to white with a black outline */
 .gig-pin-active {
-  background: #ffd100;
-  color: #14181f;
-  border-color: #14181f;
-}
-.gig-pin-active::after {
-  border-top-color: #ffd100;
+  background: #fff;
+  color: #000;
+  border-color: #000;
 }
 
 /* Small round pin used by the location picker */
@@ -106,29 +404,29 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #14181f;
+  background: #000;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 2px rgb(20 24 31 / 0.25), 0 2px 6px rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.25), var(--shadow-float);
   transform: translate(-50%, -50%);
 }
 
-/* Rider-style pulsing "you are here" dot */
+/* Pulsing "you are here" dot */
 .user-dot {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #276ef1;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 2px rgb(39 110 241 / 0.35), 0 2px 6px rgb(0 0 0 / 0.3);
+  background: #000;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 2px #000, var(--shadow-float);
   position: relative;
   transform: translate(-50%, -50%);
 }
 .user-dot::before {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -16px;
   border-radius: 50%;
-  background: rgb(39 110 241 / 0.2);
+  background: rgb(0 0 0 / 0.16);
   animation: user-pulse 2s ease-out infinite;
 }
 @keyframes user-pulse {
@@ -141,128 +439,8 @@ body {
     opacity: 0;
   }
 }
-
-/* ---------- Dark theme ----------
-   The app is written against the light utility palette (bg-white, gray-*,
-   ink). Instead of adding dark: variants to every screen, dark mode remaps
-   those utilities here. Radix components restyle themselves via the same
-   `.dark` class. New code can still use dark:* variants where needed. */
-
-.dark {
-  color-scheme: dark;
-}
-.dark body {
-  background: #0f1216;
-  color: #e8ebf0;
-}
-
-/* Surfaces */
-.dark .bg-white {
-  background-color: #161a21;
-}
-.dark .bg-white\/90,
-.dark .bg-white\/95 {
-  background-color: rgb(22 26 33 / 0.95);
-}
-.dark .bg-gray-50 {
-  background-color: #1b202a;
-}
-.dark .bg-gray-100 {
-  background-color: #232a35;
-}
-.dark .bg-gray-200 {
-  background-color: #2b3340;
-}
-.dark .bg-surface {
-  background-color: #12151b;
-}
-.dark .hover\:bg-gray-50:hover {
-  background-color: #1e242e;
-}
-.dark .hover\:bg-gray-100:hover {
-  background-color: #2b3340;
-}
-.dark .hover\:bg-gray-200:hover {
-  background-color: #333c4b;
-}
-
-/* Primary actions invert (white pill, ink text), like Uber's dark mode */
-.dark .bg-ink {
-  background-color: #f4f6f8;
-  color: #14181f;
-}
-.dark .hover\:bg-ink-soft:hover {
-  background-color: #d9dee5;
-  color: #14181f;
-}
-.dark .bg-ink .text-gray-300,
-.dark .bg-ink .text-gray-400 {
-  color: #4b5563;
-}
-.dark .text-ink,
-.dark .hover\:text-ink:hover {
-  color: #e8ebf0;
-}
-.dark .border-ink {
-  border-color: #e8ebf0;
-}
-.dark .ring-ink {
-  --tw-ring-color: #e8ebf0;
-}
-.dark .focus-within\:ring-ink:focus-within,
-.dark .focus\:ring-ink:focus {
-  --tw-ring-color: #e8ebf0;
-}
-
-/* Text */
-.dark .text-gray-300 {
-  color: #3f4756;
-}
-.dark .text-gray-400 {
-  color: #6b7484;
-}
-.dark .text-gray-500 {
-  color: #98a2b3;
-}
-.dark .text-gray-600 {
-  color: #aab3c2;
-}
-.dark .text-gray-700 {
-  color: #c3cad6;
-}
-.dark .text-brand {
-  color: #8fb4e8;
-}
-
-/* Borders & dividers */
-.dark .border-gray-100 {
-  border-color: #232a35;
-}
-.dark .border-gray-200 {
-  border-color: #2b3340;
-}
-.dark .border-gray-300 {
-  border-color: #38414f;
-}
-.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #232a35;
-}
-
-/* Markdown prose */
-.dark .prose {
-  --tw-prose-body: #c3cad6;
-  --tw-prose-headings: #e8ebf0;
-  --tw-prose-bold: #e8ebf0;
-  --tw-prose-links: #e8ebf0;
-  --tw-prose-code: #e8ebf0;
-  --tw-prose-quotes: #c3cad6;
-  --tw-prose-bullets: #5b6472;
-  --tw-prose-counters: #98a2b3;
-  --tw-prose-hr: #2b3340;
-}
-
-/* react-loading-skeleton */
-.dark .react-loading-skeleton {
-  --base-color: #232a35;
-  --highlight-color: #2b3340;
+@media (prefers-reduced-motion: reduce) {
+  .user-dot::before {
+    animation: none;
+  }
 }

@@ -158,7 +158,7 @@ ustad/
 │   ├── models.ts           # Browser-safe types/enums re-export
 │   └── migrations/
 └── app/
-    ├── layout.tsx          # Root layout: providers, header, bottom nav
+    ├── layout.tsx          # Root layout: providers, top nav, bottom dock
     ├── page.tsx            # Home: gig browsing (filter + pagination)
     ├── NavBtm.tsx          # Bottom dock: Home, Orders, Chats, Alerts, Profile
     ├── validationSchemas.ts# Zod schemas shared by forms and API routes

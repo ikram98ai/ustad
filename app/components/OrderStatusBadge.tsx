@@ -1,48 +1,56 @@
 import { OrderStatus } from "@/prisma/models";
 import cn from "classnames";
-import React from "react";
+import { IconType } from "react-icons";
+import {
+  FaBan,
+  FaCheck,
+  FaClock,
+  FaScrewdriverWrench,
+  FaXmark,
+} from "react-icons/fa6";
 
+// Told apart by icon, words and fill, never by hue.
 const statusMap: Record<
   OrderStatus,
-  { label: string; pill: string; dot: string }
+  { label: string; pill: string; icon: IconType }
 > = {
   PENDING: {
     label: "Pending",
-    pill: "bg-amber-50 text-amber-700 ring-amber-600/20",
-    dot: "bg-amber-500",
+    pill: "bg-canvas text-ink ring-1 ring-inset ring-ink",
+    icon: FaClock,
   },
   ACCEPTED: {
     label: "In progress",
-    pill: "bg-blue-50 text-blue-700 ring-blue-600/20",
-    dot: "bg-blue-500",
+    pill: "bg-ink text-on-ink",
+    icon: FaScrewdriverWrench,
   },
   COMPLETED: {
     label: "Completed",
-    pill: "bg-green-50 text-green-700 ring-green-600/20",
-    dot: "bg-green-500",
+    pill: "bg-pressed text-ink",
+    icon: FaCheck,
   },
   CANCELLED: {
     label: "Cancelled",
-    pill: "bg-gray-100 text-gray-600 ring-gray-500/20",
-    dot: "bg-gray-400",
+    pill: "bg-soft text-body",
+    icon: FaBan,
   },
   REJECTED: {
     label: "Rejected",
-    pill: "bg-red-50 text-red-700 ring-red-600/20",
-    dot: "bg-red-500",
+    pill: "bg-soft text-body",
+    icon: FaXmark,
   },
 };
 
 const OrderStatusBadge = ({ status }: { status: OrderStatus }) => {
-  const { label, pill, dot } = statusMap[status];
+  const { label, pill, icon: Icon } = statusMap[status];
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium",
         pill
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />
+      <Icon size={11} />
       {label}
     </span>
   );

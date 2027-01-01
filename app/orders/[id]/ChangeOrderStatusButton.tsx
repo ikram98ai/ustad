@@ -11,7 +11,7 @@ type Status = "PENDING" | "CANCELLED" | "REJECTED" | "ACCEPTED" | "COMPLETED";
 interface Props {
   orderId: string;
   status: Status;
-  color: "orange" | "red" | "violet" | "green" | "blue";
+  subtle?: boolean;
 }
 
 const ACTION: Record<Status, { label: string; description: string }> = {
@@ -41,7 +41,7 @@ const ACTION: Record<Status, { label: string; description: string }> = {
   },
 };
 
-const ChangeOrderStatusButton = ({ orderId, status, color }: Props) => {
+const ChangeOrderStatusButton = ({ orderId, status, subtle }: Props) => {
   const router = useRouter();
   const [error, setError] = useState(false);
   const [isChangingStatus, setChangingStatus] = useState(false);
@@ -63,7 +63,7 @@ const ChangeOrderStatusButton = ({ orderId, status, color }: Props) => {
     <>
       <AlertDialog.Root>
         <AlertDialog.Trigger>
-          <Button color={color} disabled={isChangingStatus}>
+          <Button variant={subtle ? "soft" : "solid"} disabled={isChangingStatus}>
             {action.label}
             {isChangingStatus && <Spinner />}
           </Button>
@@ -75,12 +75,12 @@ const ChangeOrderStatusButton = ({ orderId, status, color }: Props) => {
           </AlertDialog.Description>
           <Flex mt="4" gap="3" justify="end">
             <AlertDialog.Cancel>
-              <Button variant="soft" color="gray">
+              <Button variant="soft">
                 Go back
               </Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action>
-              <Button color={color} onClick={changeOrderStatus}>
+              <Button onClick={changeOrderStatus}>
                 {action.label}
               </Button>
             </AlertDialog.Action>
@@ -94,7 +94,6 @@ const ChangeOrderStatusButton = ({ orderId, status, color }: Props) => {
             The order could not be updated. Please try again.
           </AlertDialog.Description>
           <Button
-            color="gray"
             variant="soft"
             mt="2"
             onClick={() => setError(false)}

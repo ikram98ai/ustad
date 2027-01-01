@@ -11,7 +11,7 @@ const SignInPage = () => (
         New to Ustad?{" "}
         <Link
           href="/auth/signup"
-          className="font-semibold text-ink underline underline-offset-2"
+          className="font-medium text-ink underline underline-offset-2"
         >
           Create an account
         </Link>

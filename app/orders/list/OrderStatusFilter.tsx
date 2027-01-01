@@ -44,10 +44,10 @@ const OrderStatusFilterInner = () => {
           type="button"
           onClick={() => setStatus(status.value)}
           className={cn(
-            "shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition",
+            "pill pill-sm",
             active === (status.value ?? "")
-              ? "bg-ink text-white"
-              : "bg-gray-100 text-ink hover:bg-gray-200"
+              ? "pill-black"
+              : "pill-gray"
           )}
         >
           {status.label}

@@ -41,35 +41,35 @@ const ChatsPage = async () => {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <h1 className="mb-1">Chats</h1>
-      <p className="mb-4 text-sm text-gray-500">
+      <h1 className="mb-1!">Chats</h1>
+      <p className="mb-4 text-body">
         {items.length === 0
           ? "Conversations with ustads and customers appear here."
           : `${items.length} conversation${items.length === 1 ? "" : "s"}`}
       </p>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 px-6 py-16 text-center">
-          <FaComments size={36} className="text-gray-300" />
-          <p className="font-semibold">No conversations yet</p>
-          <p className="max-w-xs text-sm text-gray-500">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-softer px-6 py-16 text-center">
+          <FaComments size={36} className="text-mute" />
+          <p className="font-medium">No conversations yet</p>
+          <p className="max-w-xs text-sm text-body">
             Open a gig on the map and tap “Chat with Ustad” to start
             negotiating.
           </p>
           <Link
             href="/"
-            className="mt-1 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft"
+            className="pill pill-black mt-2"
           >
             Explore ustads
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+        <ul className="divide-y divide-pressed border-y border-pressed">
           {items.map((item) => (
             <li key={item.id}>
               <Link
                 href={`/chats/${item.id}`}
-                className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-gray-50"
+                className="flex items-center gap-3.5 py-4 transition hover:bg-softer sm:px-3"
               >
                 <Avatar
                   src={item.otherUser.image ?? undefined}
@@ -80,19 +80,19 @@ const ChatsPage = async () => {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="truncate font-semibold">
+                    <p className="truncate font-medium">
                       {item.otherUser.name ?? "Ustad user"}
                     </p>
-                    <time className="shrink-0 text-xs text-gray-400">
+                    <time className="shrink-0 text-xs text-body">
                       {formatWhen(item.lastMessage?.at)}
                     </time>
                   </div>
-                  <p className="mt-0.5 truncate text-sm text-gray-500">
+                  <p className="mt-0.5 truncate text-sm text-body">
                     {item.lastMessage
                       ? `${
                           item.lastMessage.senderId === userId ? "You: " : ""
                         }${item.lastMessage.text}`
-                      : "No messages yet — say salam 👋"}
+                      : "No messages yet. Say salam 👋"}
                   </p>
                 </div>
               </Link>

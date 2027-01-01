@@ -1,5 +1,7 @@
 "use client";
 import { ErrorMessage, Spinner } from "@/app/components";
+import FieldLabel from "@/app/components/FieldLabel";
+import { JOB_TYPE_LABEL } from "@/app/lib/format";
 import { patchOrderSchema } from "@/app/validationSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { JobType, Order } from "@/prisma/models";
@@ -51,39 +53,44 @@ const EditOrder = ({ order }: { order: Order }) => {
     <>
       <Dialog.Root>
         <Dialog.Trigger>
-          <Button variant="soft" highContrast>
+          <Button variant="soft">
             <Pencil2Icon />
             Edit order
           </Button>
         </Dialog.Trigger>
 
         <Dialog.Content style={{ maxWidth: 450 }}>
-          <Dialog.Title>Order</Dialog.Title>
-          <form className="space-y-3" onSubmit={onSubmit}>
+          <Dialog.Title>Edit order</Dialog.Title>
+          <form className="space-y-4" onSubmit={onSubmit}>
             <Flex gap="3">
-              <Box>
+              <Box className="flex-1">
+                <FieldLabel htmlFor="order-rate">Your rate ($)</FieldLabel>
                 <TextField.Root
+                  id="order-rate"
                   pattern="^\d*(\.\d{0,2})?$"
                   defaultValue={order.rate}
-                  placeholder="Rate"
+                  placeholder="0"
                   {...register("rate")}
                 />
                 <ErrorMessage>{errors.rate?.message}</ErrorMessage>
               </Box>
-              <Box>
+              <Box className="flex-1">
+                <FieldLabel htmlFor="order-job-type">Job type</FieldLabel>
                 <Controller
                   name="job_type"
                   control={control}
                   defaultValue={order.job_type}
                   render={({ field }) => (
                     <Select.Root {...field} onValueChange={field.onChange}>
-                      <Select.Trigger placeholder="Job Type..." />
+                      <Select.Trigger
+                        id="order-job-type"
+                        placeholder="Choose one"
+                      />
                       <Select.Content>
                         <Select.Group>
-                          <Select.Label>Job Type</Select.Label>
                           {job_types?.map((job_type) => (
                             <Select.Item key={job_type} value={job_type}>
-                              {job_type}
+                              {JOB_TYPE_LABEL[job_type]}
                             </Select.Item>
                           ))}
                         </Select.Group>
@@ -91,24 +98,28 @@ const EditOrder = ({ order }: { order: Order }) => {
                     </Select.Root>
                   )}
                 />
-                <ErrorMessage>{errors.job_type?.message}</ErrorMessage>
+                <ErrorMessage>{errors.job_type && "Choose a job type."}</ErrorMessage>
               </Box>
             </Flex>
-            <TextArea
-              placeholder="Requirements"
-              defaultValue={order.requirements}
-              {...register("requirements")}
-            />
-            <ErrorMessage>{errors.requirements?.message}</ErrorMessage>
+            <div>
+              <FieldLabel htmlFor="order-requirements">
+                What needs doing?
+              </FieldLabel>
+              <TextArea
+                id="order-requirements"
+                placeholder="Describe the job, the place and the time"
+                defaultValue={order.requirements}
+                {...register("requirements")}
+              />
+              <ErrorMessage>{errors.requirements?.message}</ErrorMessage>
+            </div>
 
             <Flex gap="3" mt="4" justify="end">
               <Dialog.Close>
-                <Button variant="soft" color="gray">
-                  Cancel
-                </Button>
+                <Button variant="soft">Cancel</Button>
               </Dialog.Close>
-              <Button highContrast type="submit" disabled={isSubmitting}>
-                {"Edit Order"} {isSubmitting && <Spinner />}
+              <Button type="submit" disabled={isSubmitting}>
+                {"Save changes"} {isSubmitting && <Spinner />}
               </Button>
             </Flex>
           </form>
