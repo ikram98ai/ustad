@@ -47,10 +47,9 @@ On 2027-01-01, on a 4-core machine that ran the app, the database and the test t
 
 | Actions a second | Search the map, p95 | Open a gig, p95 | Targets |
 | --- | --- | --- | --- |
-| 20 | 21 ms | 23 ms | met |
-| 100 | 41 ms | 164 ms | met |
-| 150 | 2,300 ms | 2,910 ms | missed |
-| 200 | 7,831 ms | 8,057 ms | missed |
+| 20 | 23 ms | 26 ms | met |
+| 100 | 29 ms | 75 ms | met |
+| 150 | 3,101 ms | 3,026 ms | missed |
 
 These show the shape, not what the real server can do.
 
