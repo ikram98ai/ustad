@@ -2,7 +2,8 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Marker } from "react-leaflet";
+import Basemap from "@/app/components/Basemap";
 
 const pinIcon = L.divIcon({
   className: "",
@@ -25,10 +26,7 @@ const GigLocationMap = ({ lat, lng, rangeKm }: Props) => {
         scrollWheelZoom={false}
         className="z-0 h-full w-full"
       >
-        <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        />
+        <Basemap />
         <Marker position={[lat, lng]} icon={pinIcon} interactive={false} />
         {rangeKm > 0 && (
           <Circle
