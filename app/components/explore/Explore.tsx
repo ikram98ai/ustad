@@ -23,7 +23,7 @@ import { DEFAULT_FILTERS, ExploreGig, GigFilters } from "./types";
 
 const GigMap = dynamic(() => import("./GigMap"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse bg-gray-100" />,
+  loading: () => <div className="h-full w-full animate-pulse bg-soft" />,
 });
 
 const SORT_LABEL: Record<GigFilters["sort"], string> = {
@@ -187,67 +187,70 @@ const Explore = ({ professions }: Props) => {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SearchFilterBar
-        filters={filters}
-        professions={professions}
-        hasLocation={!!userLocation}
-        onChange={patchFilters}
-        onNearMe={() =>
-          locate(() => {
-            adoptNextBounds.current = true;
-            patchFilters({ sort: "nearest" });
-          })
-        }
-      />
-
-      <div className="mt-2 flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-5">
-        <section
-          className={cn(
-            mobileView === "map" && "hidden",
-            "flex min-h-0 flex-1 flex-col lg:flex"
-          )}
-        >
-          <div className="mb-2 flex shrink-0 items-center justify-between px-1 text-sm text-gray-500">
-            <span>
-              {!gigs
-                ? "Finding pros in your area…"
-                : `${sortedGigs.length} ${
-                    sortedGigs.length === 1 ? "pro" : "pros"
-                  } in this area${isFetching ? " · updating…" : ""}`}
-            </span>
-            <span>{SORT_LABEL[filters.sort]}</span>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto pb-4 lg:pr-2">
-            {!gigs ? (
-              <div className="space-y-3">
-                {[1, 2, 3, 4].map((n) => (
-                  <div
-                    key={n}
-                    className="h-28 animate-pulse rounded-2xl bg-gray-100"
-                  />
-                ))}
-              </div>
-            ) : (
-              <GigList
-                gigs={sortedGigs}
-                userLocation={userLocation}
-                selectedId={selectedId}
-                onOpenDetail={setDetailGig}
-                onShowOnMap={showOnMap}
-                onReset={() => setFilters(DEFAULT_FILTERS)}
-              />
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-8">
+        {/* One scrolling column on desktop. On phones the wrapper dissolves, so
+            the search stays put above either the list or the map. */}
+        <div className="contents lg:-mx-1 lg:block lg:min-h-0 lg:overflow-y-auto lg:px-1">
+          <SearchFilterBar
+            filters={filters}
+            professions={professions}
+            hasLocation={!!userLocation}
+            onChange={patchFilters}
+            onNearMe={() =>
+              locate(() => {
+                adoptNextBounds.current = true;
+                patchFilters({ sort: "nearest" });
+              })
+            }
+          />
+          <section
+            className={cn(
+              mobileView === "map" && "hidden",
+              "mt-3 flex min-h-0 flex-1 flex-col lg:mt-5 lg:block"
             )}
-          </div>
-        </section>
+          >
+            <div className="mb-3 flex shrink-0 items-center justify-between text-sm text-body">
+              <span>
+                {!gigs
+                  ? "Finding pros in your area…"
+                  : `${sortedGigs.length} ${
+                      sortedGigs.length === 1 ? "pro" : "pros"
+                    } in this area${isFetching ? " · updating…" : ""}`}
+              </span>
+              <span>{SORT_LABEL[filters.sort]}</span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-0.5 pb-16 lg:overflow-visible lg:pb-4">
+              {!gigs ? (
+                <div className="space-y-3">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div
+                      key={n}
+                      className="h-28 animate-pulse rounded-2xl bg-soft"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <GigList
+                  gigs={sortedGigs}
+                  userLocation={userLocation}
+                  selectedId={selectedId}
+                  onOpenDetail={setDetailGig}
+                  onShowOnMap={showOnMap}
+                  onReset={() => setFilters(DEFAULT_FILTERS)}
+                />
+              )}
+            </div>
+          </section>
+        </div>
 
         <section
           className={cn(
             "relative",
             isFullscreen
-              ? "fixed inset-0 z-70 bg-white"
+              ? "fixed inset-0 z-70 bg-canvas"
               : cn(
                   mobileView === "list" && "hidden lg:block",
-                  "min-h-0 flex-1 overflow-hidden rounded-2xl border border-gray-200 shadow-sm"
+                  "mt-3 min-h-0 flex-1 overflow-hidden rounded-2xl lg:mt-0"
                 )
           )}
         >
@@ -270,9 +273,12 @@ const Explore = ({ professions }: Props) => {
             <button
               type="button"
               onClick={searchThisArea}
-              className="absolute left-1/2 top-3 z-1000 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-xl transition hover:bg-ink-soft active:scale-95"
+              className="absolute pill pill-sm pill-white left-1/2 top-4 z-1000 -translate-x-1/2 shadow-float"
             >
-              <FaRotateRight size={12} className={cn(isFetching && "animate-spin")} />
+              <FaRotateRight
+                size={12}
+                className={cn(isFetching && "animate-spin")}
+              />
               Search this area
             </button>
           )}
@@ -283,7 +289,7 @@ const Explore = ({ professions }: Props) => {
         <button
           type="button"
           onClick={() => setMobileView(mobileView === "list" ? "map" : "list")}
-          className="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-xl transition active:scale-95 lg:hidden"
+          className="fixed bottom-20 left-1/2 z-40 pill pill-black -translate-x-1/2 shadow-float lg:hidden"
         >
           {mobileView === "list" ? (
             <>

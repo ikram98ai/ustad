@@ -34,7 +34,6 @@ const ChatButton = ({
     <>
       <Button
         variant="soft"
-        highContrast
         onClick={startChat}
         disabled={isLoading}
       >

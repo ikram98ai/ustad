@@ -1,5 +1,5 @@
 import { Skeleton } from '@/app/components';
-import { Box, Card, Flex } from '@radix-ui/themes';
+import { Box, Flex } from '@radix-ui/themes';
 
 const LoadingGigDetailPage = () => {
   return (
@@ -9,9 +9,9 @@ const LoadingGigDetailPage = () => {
         <Skeleton width="5rem" />
         <Skeleton width="8rem" />
       </Flex>
-      <Card className='prose' mt="4">
+      <Box className='prose' mt="4">
         <Skeleton count={3} />
-      </Card>
+      </Box>
     </Box>
   )
 }

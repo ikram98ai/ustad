@@ -1,18 +1,12 @@
 "use client";
 
 import ErrorMessage from "@/app/components/ErrorMessage";
+import FieldLabel from "@/app/components/FieldLabel";
 import Spinner from "@/app/components/Spinner";
 import { gigSchema } from "@/app/validationSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Gig, JobType, Profession } from "@/prisma/models";
-import {
-  Box,
-  Button,
-  Callout,
-  Flex,
-  Select,
-  TextField,
-} from "@radix-ui/themes";
+import { Button, Select, TextField } from "@radix-ui/themes";
 import axios from "axios";
 import "easymde/dist/easymde.min.css";
 import dynamic from "next/dynamic";
@@ -21,13 +15,12 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import SimpleMDE from "react-simplemde-editor";
 import { z } from "zod";
+import { JOB_TYPE_LABEL } from "@/app/lib/format";
 import { LatLng } from "@/app/lib/geo";
 
 const LocationPicker = dynamic(() => import("./LocationPicker"), {
   ssr: false,
-  loading: () => (
-    <div className="h-56 animate-pulse rounded-xl bg-gray-100" />
-  ),
+  loading: () => <div className="h-56 animate-pulse rounded-2xl bg-soft" />,
 });
 
 type GigFormData = z.infer<typeof gigSchema>;
@@ -84,109 +77,134 @@ const GigForm = ({
   });
 
   return (
-    <div className="max-w-xl">
-      {error && (
-        <Callout.Root color="red" className="mb-5">
-          <Callout.Text>{error}</Callout.Text>
-        </Callout.Root>
-      )}
-      <form className="space-y-3" onSubmit={onSubmit}>
-        <TextField.Root
-          defaultValue={gig?.title}
-          placeholder="Title"
-          {...register("title")}
-        />
-        <ErrorMessage>{errors.title?.message}</ErrorMessage>
-        <Flex gap='3'>
-          <Box>
+    <div className="mx-auto max-w-xl">
+      <h1 className="mb-1!">{gig ? "Edit your gig" : "Become an ustad"}</h1>
+      <p className="mb-6 text-body">
+        {gig
+          ? "Changes show on the map as soon as you save."
+          : "Publish a gig and customers nearby will find you on the map."}
+      </p>
+      <form className="space-y-5" onSubmit={onSubmit}>
+        <div>
+          <FieldLabel htmlFor="gig-title">Title</FieldLabel>
+          <TextField.Root
+            id="gig-title"
+            defaultValue={gig?.title}
+            placeholder="e.g. House wiring and breaker repair"
+            {...register("title")}
+          />
+          <ErrorMessage>{errors.title?.message}</ErrorMessage>
+        </div>
+
+        <div>
+          <FieldLabel htmlFor="gig-profession">Profession</FieldLabel>
+          <Controller
+            name="professionId"
+            control={control}
+            defaultValue={gig?.professionId.toString()}
+            render={({ field }) => (
+              <Select.Root {...field} onValueChange={field.onChange}>
+                <Select.Trigger id="gig-profession" placeholder="Choose one" />
+                <Select.Content>
+                  {professions?.map((profession) => (
+                    <Select.Item key={profession.id} value={profession.id}>
+                      {profession.title}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
+            )}
+          />
+          <ErrorMessage>{errors.professionId && "Choose a profession."}</ErrorMessage>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div>
+            <FieldLabel htmlFor="gig-rate">Rate ($)</FieldLabel>
             <TextField.Root
+              id="gig-rate"
               type="number"
               defaultValue={gig?.rate}
-              placeholder="Rate"
+              placeholder="0"
               {...register("rate")}
             />
             <ErrorMessage>{errors.rate?.message}</ErrorMessage>
-          </Box>
-          <Box>
+          </div>
+          <div>
+            <FieldLabel htmlFor="gig-job-type">Job type</FieldLabel>
             <Controller
               name="job_type"
               control={control}
               defaultValue={gig?.job_type}
               render={({ field }) => (
                 <Select.Root {...field} onValueChange={field.onChange}>
-                  <Select.Trigger placeholder="Job Type..." />
+                  <Select.Trigger id="gig-job-type" placeholder="Choose one" />
                   <Select.Content>
-                    <Select.Group>
-                      <Select.Label>Job Type</Select.Label>
-                      {job_types?.map((job_type) => (
-                        <Select.Item key={job_type} value={job_type}>
-                          {job_type}
-                        </Select.Item>
-                      ))}
-                    </Select.Group>
+                    {job_types?.map((job_type) => (
+                      <Select.Item key={job_type} value={job_type}>
+                        {JOB_TYPE_LABEL[job_type]}
+                      </Select.Item>
+                    ))}
                   </Select.Content>
                 </Select.Root>
               )}
             />
-            <ErrorMessage>{errors.job_type?.message}</ErrorMessage>
-          </Box>
-        </Flex>
-
-        <TextField.Root
-          type="number"
-          defaultValue={gig?.range}
-          placeholder="Range"
-          {...register("range")}
-        />
-        <ErrorMessage>{errors.range?.message}</ErrorMessage>
-        <Controller
-          name="professionId"
-          control={control}
-          defaultValue={gig?.professionId.toString()}
-          render={({ field }) => (
-            <Select.Root {...field} onValueChange={field.onChange}>
-              <Select.Trigger placeholder="Profession..." />
-              <Select.Content>
-                <Select.Group>
-                  <Select.Label>Profession</Select.Label>
-                  {professions?.map((profession) => (
-                    <Select.Item key={profession.id} value={profession.id}>
-                      {profession.title}
-                    </Select.Item>
-                  ))}
-                </Select.Group>
-              </Select.Content>
-            </Select.Root>
-          )}
-        />
-        <ErrorMessage>{errors.professionId?.message}</ErrorMessage>
+            <ErrorMessage>{errors.job_type && "Choose a job type."}</ErrorMessage>
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <FieldLabel htmlFor="gig-range">Range (km)</FieldLabel>
+            <TextField.Root
+              id="gig-range"
+              type="number"
+              defaultValue={gig?.range}
+              placeholder="0"
+              {...register("range")}
+            />
+            <ErrorMessage>{errors.range?.message}</ErrorMessage>
+          </div>
+        </div>
 
         <div>
-          <p className="mb-1 text-sm font-semibold">Where do you work from?</p>
-          <p className="mb-2 text-xs text-gray-500">
-            Customers find you on the map by this pin. Drop it where you are
-            based — your coverage range extends from here.
+          <p className="text-sm font-medium">Where do you work from?</p>
+          <p className="mb-2 text-sm text-body">
+            Customers find you on the map by this pin. Your range extends from
+            here.
           </p>
           <LocationPicker value={coords} onChange={onPickLocation} />
         </div>
-        <TextField.Root
-          defaultValue={gig?.address ?? undefined}
-          placeholder="Address / area shown to customers (optional)"
-          {...register("address")}
-        />
-        <ErrorMessage>{errors.address?.message}</ErrorMessage>
 
-        <Controller
-          name="description"
-          control={control}
-          defaultValue={gig?.description}
-          render={({ field }) => (
-            <SimpleMDE placeholder="Description" {...field} />
-          )}
-        />
-        <ErrorMessage>{errors.description?.message}</ErrorMessage>
-        <Button highContrast disabled={isSubmitting}>
-          {gig ? "Update gig" : "Submit New gig"} {isSubmitting && <Spinner />}
+        <div>
+          <FieldLabel htmlFor="gig-address" optional>
+            Address or area shown to customers
+          </FieldLabel>
+          <TextField.Root
+            id="gig-address"
+            defaultValue={gig?.address ?? undefined}
+            placeholder="e.g. F-7 Markaz, Islamabad"
+            {...register("address")}
+          />
+          <ErrorMessage>{errors.address?.message}</ErrorMessage>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-sm font-medium">Description</p>
+          <Controller
+            name="description"
+            control={control}
+            defaultValue={gig?.description}
+            render={({ field }) => (
+              <SimpleMDE
+                placeholder="Your experience and what the job includes"
+                {...field}
+              />
+            )}
+          />
+          <ErrorMessage>{errors.description?.message}</ErrorMessage>
+        </div>
+
+        <ErrorMessage>{error}</ErrorMessage>
+        <Button disabled={isSubmitting} className="w-full!">
+          {gig ? "Save changes" : "Publish gig"} {isSubmitting && <Spinner />}
         </Button>
       </form>
     </div>

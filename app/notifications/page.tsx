@@ -2,7 +2,6 @@
 import { getSocket } from "@/app/chats/socket";
 import { Skeleton } from "@/app/components";
 import { Notification } from "@/prisma/models";
-import { Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import classnames from "classnames";
@@ -65,58 +64,67 @@ const NotificationsPage = () => {
   }, [queryClient]);
 
   return (
-    <Flex direction="column" gap="3" className="max-w-3xl mx-auto">
-      <Heading>Notifications</Heading>
-      {isLoading &&
-        [1, 2, 3, 4, 5].map((n) => (
-          <Card key={n}>
-            <Skeleton width="12rem" />
-            <Skeleton />
-          </Card>
-        ))}
+    <div className="mx-auto w-full max-w-3xl">
+      <h1>Alerts</h1>
+      {isLoading && <Skeleton count={5} height="4rem" />}
       {data?.notifications.length === 0 && (
-        <Text color="gray">Nothing here yet — you are all caught up.</Text>
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-softer px-6 py-16 text-center">
+          <FaBell size={36} className="text-mute" />
+          <p className="font-medium">You are all caught up</p>
+          <p className="max-w-xs text-sm text-body">
+            New messages and order updates show up here.
+          </p>
+        </div>
       )}
-      {data?.notifications.map((notification) => {
-        const inner = (
-          <Flex gap="3" align="center">
-            <Text color="violet">{typeIcons[notification.type]}</Text>
-            <Flex direction="column" className="min-w-0 flex-1">
-              <Flex justify="between" align="center">
-                <Text
-                  size="2"
-                  weight={
-                    freshIds?.has(notification.id) ? "bold" : "regular"
-                  }
+      {!!data?.notifications.length && (
+        <ul className="divide-y divide-pressed border-y border-pressed">
+          {data.notifications.map((notification) => {
+            const isFresh = freshIds?.has(notification.id);
+            const className = "flex items-center gap-4 py-4 transition sm:px-3";
+            const inner = (
+              <>
+                <span
+                  className={classnames(
+                    "grid h-11 w-11 shrink-0 place-items-center rounded-full",
+                    isFresh ? "bg-ink text-on-ink" : "bg-soft"
+                  )}
                 >
-                  {notification.title}
-                </Text>
-                <Text size="1" color="gray">
-                  {formatWhen(notification.at)}
-                </Text>
-              </Flex>
-              <Text size="1" color="gray" className="truncate">
-                {notification.body}
-              </Text>
-            </Flex>
-          </Flex>
-        );
-        return (
-          <Card
-            key={notification.id}
-            className={classnames({
-              "border-l-4 border-l-violet-500": freshIds?.has(notification.id),
-            })}
-          >
-            {notification.link ? (
-              <Link href={notification.link}>{inner}</Link>
-            ) : (
-              inner
-            )}
-          </Card>
-        );
-      })}
-    </Flex>
+                  {typeIcons[notification.type]}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className={classnames(isFresh && "font-medium")}>
+                      {notification.title}
+                      {isFresh && <span className="sr-only"> (new)</span>}
+                    </p>
+                    <time className="shrink-0 text-xs text-body">
+                      {formatWhen(notification.at)}
+                    </time>
+                  </div>
+                  <p className="mt-0.5 truncate text-sm text-body">
+                    {notification.body}
+                  </p>
+                </div>
+              </>
+            );
+            return (
+              <li key={notification.id}>
+                {notification.link ? (
+                  <Link
+                    href={notification.link}
+                    className={classnames(className, "hover:bg-softer")}
+                  >
+                    {inner}
+                  </Link>
+                ) : (
+                  <div className={className}>{inner}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 };
 

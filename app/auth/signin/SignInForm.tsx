@@ -102,7 +102,7 @@ const SignInFormInner = () => {
                 tabIndex={-1}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((v) => !v)}
-                className="text-gray-400 hover:text-ink"
+                className="text-body hover:text-ink"
               >
                 {showPassword ? <FaRegEyeSlash /> : <FaRegEye />}
               </button>
@@ -110,10 +110,9 @@ const SignInFormInner = () => {
           </TextField.Root>
           <ErrorMessage>{errors.password?.message}</ErrorMessage>
         </div>
-        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+        <ErrorMessage>{error}</ErrorMessage>
         <Button
           size="3"
-          highContrast
           disabled={isSubmitting}
           className="w-full!"
         >

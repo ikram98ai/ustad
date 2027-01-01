@@ -4,9 +4,11 @@ import Link from "next/link";
 
 const EditGigButton = ({ gigId }: { gigId: string }) => {
   return (
-    <Button>
-      <Pencil2Icon />
-      <Link href={`/gigs/edit/${gigId}`}>Edit Gig</Link>
+    <Button asChild>
+      <Link href={`/gigs/edit/${gigId}`}>
+        <Pencil2Icon />
+        Edit gig
+      </Link>
     </Button>
   );
 };

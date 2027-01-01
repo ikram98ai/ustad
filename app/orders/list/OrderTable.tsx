@@ -33,19 +33,19 @@ const formatDate = (date: Date) =>
 
 const OrderTable = ({ orders, type }: Props) => {
   return (
-    <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <ul className="divide-y divide-pressed border-y border-pressed">
       {orders.map((order) => (
         <li key={order.id}>
           <Link
             href={`/orders/${order.id}`}
-            className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-gray-50"
+            className="flex items-center gap-4 py-4 transition hover:bg-softer sm:px-3"
           >
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gray-100 text-gray-400">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soft text-ink">
               <FaFileLines size={16} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{order.gigUser.title}</p>
-              <p className="mt-0.5 truncate text-sm text-gray-500">
+              <p className="truncate font-medium">{order.gigUser.title}</p>
+              <p className="mt-0.5 truncate text-sm text-body">
                 {type === "received"
                   ? `From ${order.user.name ?? "a customer"}`
                   : `With ${order.gigUser.user.name ?? "an ustad"}`}{" "}
@@ -58,7 +58,7 @@ const OrderTable = ({ orders, type }: Props) => {
               </span>
               <OrderStatusBadge status={order.status} />
             </div>
-            <FaChevronRight size={12} className="shrink-0 text-gray-300" />
+            <FaChevronRight size={12} className="shrink-0 text-mute" />
           </Link>
         </li>
       ))}

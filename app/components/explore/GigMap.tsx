@@ -197,7 +197,7 @@ const GigMap = ({
           type="button"
           aria-label="Center on my location"
           onClick={onLocate}
-          className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-md transition hover:bg-gray-50"
+          className="icon-button pill-white shadow-float"
         >
           <FaLocationCrosshairs size={16} />
         </button>
@@ -205,36 +205,41 @@ const GigMap = ({
           type="button"
           aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           onClick={onToggleFullscreen}
-          className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-md transition hover:bg-gray-50"
+          className="icon-button pill-white shadow-float"
         >
           {isFullscreen ? <FaCompress size={15} /> : <FaExpand size={15} />}
         </button>
       </div>
 
       {selected && (
-        <div className="absolute inset-x-3 bottom-16 z-1000 rounded-2xl bg-white p-3 shadow-xl lg:bottom-3">
+        <div className="absolute inset-x-3 bottom-16 z-1000 rounded-2xl bg-canvas p-4 shadow-card lg:bottom-3">
           <div className="flex items-center gap-3">
-            <Avatar
-              size="3"
-              radius="full"
-              src={selected.user.image ?? undefined}
-              fallback={(selected.user.name ?? selected.title)[0]}
-            />
+            <div className="hidden sm:block">
+              <Avatar
+                size="3"
+                radius="full"
+                src={selected.user.image ?? undefined}
+                fallback={(selected.user.name ?? selected.title)[0]}
+              />
+            </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold leading-tight">
+              <p className="truncate font-medium leading-tight">
                 {selected.title}
               </p>
-              <p className="truncate text-sm text-gray-500">
+              <p className="truncate text-sm text-body">
                 {selected.user.name ?? "Ustad"} · {selected.profession.title}
               </p>
+              <p className="font-bold sm:hidden">
+                {formatRate(selected.rate, selected.job_type)}
+              </p>
             </div>
-            <span className="shrink-0 font-bold">
+            <span className="hidden shrink-0 font-bold sm:block">
               {formatRate(selected.rate, selected.job_type)}
             </span>
             <button
               type="button"
               onClick={() => onOpenDetail(selected)}
-              className="shrink-0 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-soft"
+              className="pill pill-black"
             >
               View
             </button>
@@ -242,7 +247,7 @@ const GigMap = ({
               type="button"
               aria-label="Close"
               onClick={() => onSelect(null)}
-              className="shrink-0 rounded-full p-2 text-gray-500 transition hover:bg-gray-100"
+              className="icon-button"
             >
               <FaXmark size={14} />
             </button>

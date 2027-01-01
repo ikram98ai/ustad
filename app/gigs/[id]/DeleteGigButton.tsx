@@ -27,26 +27,25 @@ const DeleteGigButton = ({ gigId }: { gigId: string }) => {
     <>
       <AlertDialog.Root>
         <AlertDialog.Trigger>
-          <Button color="red" disabled={isDeleting}>
-            Delete Gig
+          <Button variant="soft" disabled={isDeleting}>
+            Delete gig
             {isDeleting && <Spinner />}
           </Button>
         </AlertDialog.Trigger>
         <AlertDialog.Content>
-          <AlertDialog.Title>Confirm Deletion</AlertDialog.Title>
+          <AlertDialog.Title>Delete this gig?</AlertDialog.Title>
           <AlertDialog.Description>
-            Are you sure you want to delete this Gig? This action cannot be
-            undone.
+            This cannot be undone.
           </AlertDialog.Description>
           <Flex mt="4" gap="3" justify="end">
             <AlertDialog.Cancel>
-              <Button variant="soft" color="gray">
+              <Button variant="soft">
                 Cancel
               </Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action>
-              <Button color="red" onClick={deleteGig}>
-                Delete Gig
+              <Button onClick={deleteGig}>
+                Delete gig
               </Button>
             </AlertDialog.Action>
           </Flex>
@@ -54,12 +53,11 @@ const DeleteGigButton = ({ gigId }: { gigId: string }) => {
       </AlertDialog.Root>
       <AlertDialog.Root open={error}>
         <AlertDialog.Content>
-          <AlertDialog.Title>Error</AlertDialog.Title>
+          <AlertDialog.Title>Something went wrong</AlertDialog.Title>
           <AlertDialog.Description>
-            This Gig could not be deleted.
+            This gig could not be deleted.
           </AlertDialog.Description>
           <Button
-            color="gray"
             variant="soft"
             mt="2"
             onClick={() => setError(false)}

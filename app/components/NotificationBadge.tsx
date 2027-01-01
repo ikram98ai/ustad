@@ -37,7 +37,7 @@ const NotificationBadge = () => {
     <span className="indicator">
       <FaBell size={18} />
       {unread > 0 && (
-        <span className="badge badge-primary badge-xs indicator-item">
+        <span className="badge badge-primary badge-xs indicator-item translate-x-3/4! -translate-y-3/4! font-medium ring-2 ring-canvas">
           {unread > 9 ? "9+" : unread}
         </span>
       )}

@@ -39,57 +39,57 @@ const GigDetailModal = ({ gig, userLocation, onClose }: Props) => {
                 fallback={(gig.user.name ?? gig.title)[0]}
               />
               <div>
-                <p className="font-semibold leading-tight">
+                <p className="font-medium leading-tight">
                   {gig.user.name ?? "Ustad"}
                 </p>
-                <p className="text-sm text-gray-500">{gig.profession.title}</p>
+                <p className="text-sm text-body">{gig.profession.title}</p>
               </div>
             </div>
             <Dialog.Close>
               <button
                 type="button"
                 aria-label="Close"
-                className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100"
+                className="icon-button"
               >
                 <FaXmark size={16} />
               </button>
             </Dialog.Close>
           </div>
 
-          <Dialog.Title mt="4" mb="1" className="tracking-tight">
+          <Dialog.Title mt="4" mb="1" className="">
             {gig.title}
           </Dialog.Title>
 
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-2xl font-extrabold tracking-tight">
+            <span className="text-display-md font-bold">
               {formatRate(gig.rate, gig.job_type)}
             </span>
-            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">
+            <span className="rounded-full bg-soft px-3 py-1 text-xs font-medium">
               {JOB_TYPE_LABEL[gig.job_type]}
             </span>
-            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">
+            <span className="rounded-full bg-soft px-3 py-1 text-xs font-medium">
               Covers {gig.range} km
             </span>
             {distanceKm != null && (
-              <span className="flex items-center gap-1 rounded-full bg-safety px-3 py-1 text-xs font-bold text-ink">
+              <span className="flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-xs font-medium">
                 <FaLocationDot size={10} />
                 {formatDistance(distanceKm)} away
               </span>
             )}
           </div>
 
-          <div className="prose prose-sm max-h-48 max-w-none overflow-y-auto rounded-xl bg-gray-50 p-4">
+          <div className="prose prose-sm max-h-48 max-w-none overflow-y-auto rounded-2xl bg-softer p-4">
             <ReactMarkdown>{gig.description}</ReactMarkdown>
           </div>
 
           {gig.latitude != null && gig.longitude != null && (
             <div className="mt-3">
-              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
                 <FaLocationDot size={12} />
                 Service area
                 {gig.address && (
-                  <span className="truncate font-normal text-gray-500">
-                    — {gig.address}
+                  <span className="truncate font-normal text-body">
+                    · {gig.address}
                   </span>
                 )}
               </p>
@@ -101,11 +101,11 @@ const GigDetailModal = ({ gig, userLocation, onClose }: Props) => {
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
+          <div className="mt-5 flex flex-wrap items-center gap-2 ">
             {isOwnGig ? (
               <Link
                 href={`/gigs/edit/${gig.id}`}
-                className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-soft"
+                className="pill pill-black"
               >
                 Edit your gig
               </Link>
@@ -117,7 +117,7 @@ const GigDetailModal = ({ gig, userLocation, onClose }: Props) => {
             )}
             <Link
               href={`/gigs/${gig.id}`}
-              className="ml-auto flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-ink"
+              className="pill pill-sm ml-auto transition hover:bg-soft"
             >
               Full page <FaArrowRight size={12} />
             </Link>

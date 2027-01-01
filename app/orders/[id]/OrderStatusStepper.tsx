@@ -32,17 +32,17 @@ const stepsFor = (
 };
 
 const circleClass: Record<StepState, string> = {
-  done: "bg-ink text-white",
-  current: "border-2 border-blue-500 bg-blue-50 text-blue-600",
-  upcoming: "border-2 border-gray-200 bg-white text-gray-300",
-  failed: "bg-red-500 text-white",
+  done: "bg-ink text-on-ink",
+  current: "border-2 border-ink bg-canvas",
+  upcoming: "border-2 border-mute bg-canvas",
+  failed: "bg-ink text-on-ink",
 };
 
 const labelClass: Record<StepState, string> = {
   done: "text-ink",
-  current: "text-blue-700",
-  upcoming: "text-gray-400",
-  failed: "text-red-600",
+  current: "text-ink",
+  upcoming: "text-body",
+  failed: "text-ink",
 };
 
 /** Visual timeline of where an order is in its lifecycle. */
@@ -56,11 +56,7 @@ const OrderStatusStepper = ({ status }: { status: OrderStatus }) => {
             <div
               className={cn(
                 "mt-3.5 h-0.5 min-w-6 flex-1",
-                step.state === "failed"
-                  ? "bg-red-300"
-                  : step.state === "upcoming"
-                  ? "bg-gray-200"
-                  : "bg-ink"
+                step.state === "upcoming" ? "bg-mute" : "bg-ink"
               )}
             />
           )}
@@ -74,12 +70,12 @@ const OrderStatusStepper = ({ status }: { status: OrderStatus }) => {
               {step.state === "done" && <FaCheck size={11} />}
               {step.state === "failed" && <FaXmark size={12} />}
               {step.state === "current" && (
-                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                <span className="h-2 w-2 rounded-full bg-ink" />
               )}
             </div>
             <span
               className={cn(
-                "text-xs font-medium",
+                "text-sm font-medium",
                 labelClass[step.state]
               )}
             >

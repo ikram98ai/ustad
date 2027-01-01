@@ -1,6 +1,6 @@
 import cn from "classnames";
 
-/** Centers page content now that the app shell is full-bleed for the map. */
+/** Centers page content; only the explore map runs full-bleed. */
 const PageContainer = ({
   children,
   className,

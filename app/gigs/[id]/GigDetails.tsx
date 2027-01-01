@@ -1,6 +1,6 @@
 import { formatRate, JOB_TYPE_LABEL } from "@/app/lib/format";
 import { Gig } from "@/prisma/models";
-import { Avatar, Card } from "@radix-ui/themes";
+import { Avatar } from "@radix-ui/themes";
 import ReactMarkdown from "react-markdown";
 import { FaLocationDot } from "react-icons/fa6";
 import GigLocationMap from "./GigLocationMapLazy";
@@ -12,19 +12,19 @@ type GigWithRelations = Gig & {
 
 const GigDetails = ({ gig }: { gig: GigWithRelations }) => {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-soft px-3 py-1 text-xs font-medium">
             {gig.profession.title}
           </span>
-          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-soft px-3 py-1 text-xs font-medium">
             {JOB_TYPE_LABEL[gig.job_type]}
           </span>
         </div>
-        <h1 className="mb-0">{gig.title}</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-          <span className="text-lg font-bold text-ink">
+        <h1 className="mb-0!">{gig.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-body">
+          <span className="text-display-sm font-bold text-ink">
             {formatRate(gig.rate, gig.job_type)}
           </span>
           <span>Covers {gig.range} km</span>
@@ -32,7 +32,7 @@ const GigDetails = ({ gig }: { gig: GigWithRelations }) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-gray-200 p-3">
+      <div className="flex items-center gap-3 rounded-2xl bg-softer p-4">
         <Avatar
           size="3"
           radius="full"
@@ -40,24 +40,24 @@ const GigDetails = ({ gig }: { gig: GigWithRelations }) => {
           fallback={(gig.user.name ?? gig.title)[0]}
         />
         <div>
-          <p className="font-semibold leading-tight">
+          <p className="font-medium leading-tight">
             {gig.user.name ?? "Ustad"}
           </p>
-          <p className="text-sm text-gray-500">{gig.profession.title}</p>
+          <p className="text-sm text-body">{gig.profession.title}</p>
         </div>
       </div>
 
-      <Card className="prose max-w-full">
+      <div className="prose max-w-full">
         <ReactMarkdown>{gig.description}</ReactMarkdown>
-      </Card>
+      </div>
 
       {gig.latitude != null && gig.longitude != null && (
         <div>
-          <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
             <FaLocationDot size={13} />
             Service area
             {gig.address && (
-              <span className="font-normal text-gray-500">— {gig.address}</span>
+              <span className="font-normal text-body">· {gig.address}</span>
             )}
           </p>
           <GigLocationMap

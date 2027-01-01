@@ -74,8 +74,8 @@ const CompleteProfileForm = ({
           referrerPolicy="no-referrer"
         />
         <div className="min-w-0">
-          <p className="truncate font-semibold">{namePreview || "Your name"}</p>
-          <p className="truncate text-sm text-gray-500">{email}</p>
+          <p className="truncate font-medium">{namePreview || "Your name"}</p>
+          <p className="truncate text-sm text-body">{email}</p>
         </div>
       </div>
 
@@ -91,7 +91,7 @@ const CompleteProfileForm = ({
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium">
-          Phone <span className="font-normal text-gray-400">(optional)</span>
+          Phone <span className="font-normal text-body">(optional)</span>
         </label>
         <TextField.Root
           size="3"
@@ -104,7 +104,7 @@ const CompleteProfileForm = ({
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium">
-          Photo URL <span className="font-normal text-gray-400">(optional)</span>
+          Photo URL <span className="font-normal text-body">(optional)</span>
         </label>
         <TextField.Root
           size="3"
@@ -115,13 +115,13 @@ const CompleteProfileForm = ({
         <ErrorMessage>{errors.image?.message}</ErrorMessage>
       </div>
 
-      <Button size="3" highContrast disabled={isSubmitting} className="w-full!">
+      <Button size="3" disabled={isSubmitting} className="w-full!">
         Save and continue {isSubmitting && <Spinner />}
       </Button>
       <p className="text-center">
         <Link
           href="/"
-          className="text-sm text-gray-500 underline underline-offset-2"
+          className="text-sm text-body underline underline-offset-2"
         >
           Skip for now
         </Link>

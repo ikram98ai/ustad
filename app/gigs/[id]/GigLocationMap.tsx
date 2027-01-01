@@ -19,7 +19,7 @@ interface Props {
 
 const GigLocationMap = ({ lat, lng, rangeKm }: Props) => {
   return (
-    <div className="isolate h-64 overflow-hidden rounded-2xl border border-gray-200">
+    <div className="isolate h-64 overflow-hidden rounded-2xl">
       <MapContainer
         center={[lat, lng]}
         zoom={12}
@@ -33,9 +33,9 @@ const GigLocationMap = ({ lat, lng, rangeKm }: Props) => {
             center={[lat, lng]}
             radius={rangeKm * 1000}
             pathOptions={{
-              color: "#14181f",
+              color: "#000000",
               weight: 1.5,
-              fillColor: "#14181f",
+              fillColor: "#000000",
               fillOpacity: 0.08,
             }}
           />

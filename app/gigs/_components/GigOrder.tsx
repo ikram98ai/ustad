@@ -1,5 +1,7 @@
 "use client";
 import { ErrorMessage, Spinner } from "@/app/components";
+import FieldLabel from "@/app/components/FieldLabel";
+import { JOB_TYPE_LABEL } from "@/app/lib/format";
 import { orderSchema } from "@/app/validationSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { JobType } from "@/prisma/models";
@@ -27,9 +29,11 @@ interface Props {
   // When provided, the button hides for the gig's own owner — you can't
   // order your own gig (the API rejects it too).
   ownerId?: string;
+  // A white pill for cards in a list, so the screen keeps one black button.
+  subtle?: boolean;
 }
 
-const GigOrder = ({ gigId, ownerId }: Props) => {
+const GigOrder = ({ gigId, ownerId, subtle = false }: Props) => {
   const router = useRouter();
   const { data: session } = useSession();
   const isOwnGig = !!ownerId && session?.user.id === ownerId;
@@ -66,34 +70,48 @@ const GigOrder = ({ gigId, ownerId }: Props) => {
     <>
       <Dialog.Root>
         <Dialog.Trigger>
-          <Button highContrast>Order</Button>
+          {subtle ? (
+            <button
+              type="button"
+              className="pill pill-sm bg-canvas transition hover:bg-pressed"
+            >
+              Order
+            </button>
+          ) : (
+            <Button>Order</Button>
+          )}
         </Dialog.Trigger>
 
         <Dialog.Content style={{ maxWidth: 450 }}>
-          <Dialog.Title>Order</Dialog.Title>
-          <form className="space-y-3" onSubmit={onSubmit}>
+          <Dialog.Title>Place an order</Dialog.Title>
+          <form className="space-y-4" onSubmit={onSubmit}>
             <Flex gap="3">
-              <Box>
+              <Box className="flex-1">
+                <FieldLabel htmlFor="order-rate">Your rate ($)</FieldLabel>
                 <TextField.Root
+                  id="order-rate"
                   pattern="^\d*(\.\d{0,2})?$"
-                  placeholder="Rate"
+                  placeholder="0"
                   {...register("rate")}
                 />
                 <ErrorMessage>{errors.rate?.message}</ErrorMessage>
               </Box>
-              <Box>
+              <Box className="flex-1">
+                <FieldLabel htmlFor="order-job-type">Job type</FieldLabel>
                 <Controller
                   name="job_type"
                   control={control}
                   render={({ field }) => (
                     <Select.Root {...field} onValueChange={field.onChange}>
-                      <Select.Trigger placeholder="Job Type..." />
+                      <Select.Trigger
+                        id="order-job-type"
+                        placeholder="Choose one"
+                      />
                       <Select.Content>
                         <Select.Group>
-                          <Select.Label>Job Type</Select.Label>
                           {job_types?.map((job_type) => (
                             <Select.Item key={job_type} value={job_type}>
-                              {job_type}
+                              {JOB_TYPE_LABEL[job_type]}
                             </Select.Item>
                           ))}
                         </Select.Group>
@@ -101,23 +119,27 @@ const GigOrder = ({ gigId, ownerId }: Props) => {
                     </Select.Root>
                   )}
                 />
-                <ErrorMessage>{errors.job_type?.message}</ErrorMessage>
+                <ErrorMessage>{errors.job_type && "Choose a job type."}</ErrorMessage>
               </Box>
             </Flex>
-            <TextArea
-              placeholder="Requirements"
-              {...register("requirements")}
-            />
-            <ErrorMessage>{errors.requirements?.message}</ErrorMessage>
+            <div>
+              <FieldLabel htmlFor="order-requirements">
+                What needs doing?
+              </FieldLabel>
+              <TextArea
+                id="order-requirements"
+                placeholder="Describe the job, the place and the time"
+                {...register("requirements")}
+              />
+              <ErrorMessage>{errors.requirements?.message}</ErrorMessage>
+            </div>
 
             <Flex gap="3" mt="4" justify="end">
               <Dialog.Close>
-                <Button variant="soft" color="gray">
-                  Cancel
-                </Button>
+                <Button variant="soft">Cancel</Button>
               </Dialog.Close>
-              <Button highContrast type="submit" disabled={isSubmitting}>
-                {"Request Order"} {isSubmitting && <Spinner />}
+              <Button type="submit" disabled={isSubmitting}>
+                {"Request order"} {isSubmitting && <Spinner />}
               </Button>
             </Flex>
           </form>

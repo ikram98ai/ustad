@@ -5,13 +5,13 @@ import SignUpForm from "./SignUpForm";
 const SignUpPage = () => (
   <AuthShell
     title="Create your account"
-    subtitle="Join Ustad to hire skilled pros — or become one"
+    subtitle="Join Ustad to hire skilled pros, or become one"
     footer={
       <>
         Already have an account?{" "}
         <Link
           href="/auth/signin"
-          className="font-semibold text-ink underline underline-offset-2"
+          className="font-medium text-ink underline underline-offset-2"
         >
           Sign in
         </Link>

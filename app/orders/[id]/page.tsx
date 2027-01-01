@@ -1,6 +1,6 @@
 import PageContainer from "@/app/components/PageContainer";
 import prisma from "@/prisma/client";
-import { Box, Flex, Grid } from "@radix-ui/themes";
+import { Box } from "@radix-ui/themes";
 import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
 import authOptions from "@/app/auth/authOptions";
@@ -39,7 +39,7 @@ const helperText = (
     case OrderStatus.PENDING:
       return role === "customer"
         ? "Waiting for the ustad to respond. You can update your offer or cancel it."
-        : "New request — accept to start working, or reject if it doesn’t fit.";
+        : "New request. Accept to start working, or reject if it doesn’t fit.";
     case OrderStatus.ACCEPTED:
       return "Work is in progress. Mark it completed once both sides agree.";
     case OrderStatus.COMPLETED:
@@ -67,14 +67,14 @@ const OrderDetailPage = async ({ params }: Props) => {
 
   return (
     <PageContainer>
-      <Grid columns={{ initial: "1", sm: "5" }} gap="5">
-        <Box className="sm:col-span-3 md:col-span-4">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_260px]">
+        <Box>
           <OrderDetails order={order} viewerRole={viewerRole} />
         </Box>
-        <Box className="sm:col-span-2 md:col-span-1">
-          <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold">Actions</p>
-            <p className="text-sm text-gray-500">
+        <Box>
+          <div className="flex flex-col gap-3">
+            <h2>Actions</h2>
+            <p className="mb-1 text-body">
               {helperText(order.status, viewerRole)}
             </p>
             {isCustomer && order.status === OrderStatus.PENDING && (
@@ -83,7 +83,7 @@ const OrderDetailPage = async ({ params }: Props) => {
                 <ChangeOrderStatusButton
                   orderId={order.id}
                   status="CANCELLED"
-                  color="red"
+                  subtle
                 />
               </>
             )}
@@ -92,12 +92,11 @@ const OrderDetailPage = async ({ params }: Props) => {
                 <ChangeOrderStatusButton
                   orderId={order.id}
                   status="ACCEPTED"
-                  color="blue"
                 />
                 <ChangeOrderStatusButton
                   orderId={order.id}
                   status="REJECTED"
-                  color="red"
+                  subtle
                 />
               </>
             )}
@@ -105,7 +104,6 @@ const OrderDetailPage = async ({ params }: Props) => {
               <ChangeOrderStatusButton
                 orderId={order.id}
                 status="COMPLETED"
-                color="green"
               />
             )}
             <ChatButton
@@ -114,7 +112,7 @@ const OrderDetailPage = async ({ params }: Props) => {
             />
           </div>
         </Box>
-      </Grid>
+      </div>
     </PageContainer>
   );
 };

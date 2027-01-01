@@ -15,7 +15,7 @@ const tabs = [
 // Segmented control switching between offers the user made and orders
 // received on their gigs. Resets to page 1 on switch.
 const OrderTypeTabs = ({ searchParams, active }: Props) => (
-  <div className="flex w-fit gap-1 rounded-full bg-surface p-1">
+  <div className="flex w-fit gap-1 rounded-[36px] bg-soft p-1">
     {tabs.map((tab) => (
       <Link
         key={tab.value}
@@ -23,10 +23,10 @@ const OrderTypeTabs = ({ searchParams, active }: Props) => (
           query: { ...searchParams, type: tab.value, page: "1" },
         }}
         className={cn(
-          "rounded-full px-4 py-1.5 text-sm font-semibold transition",
+          "rounded-[36px] px-6 py-2.5 font-medium transition",
           active === tab.value
-            ? "bg-ink text-white shadow-sm"
-            : "text-gray-500 hover:text-ink"
+            ? "bg-canvas text-ink shadow-float"
+            : "text-body hover:text-ink"
         )}
       >
         {tab.label}

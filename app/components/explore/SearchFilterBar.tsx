@@ -10,6 +10,7 @@ import {
   FaSliders,
   FaXmark,
 } from "react-icons/fa6";
+import ProfessionIcon from "./ProfessionIcon";
 import { GigFilters } from "./types";
 
 interface Props {
@@ -31,13 +32,9 @@ const Chip = ({
 }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={onClick}
-    className={cn(
-      "shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition",
-      active
-        ? "bg-ink text-white"
-        : "bg-gray-100 text-ink hover:bg-gray-200"
-    )}
+    className={cn("pill pill-sm gap-1.5!", active ? "pill-black" : "pill-gray")}
   >
     {children}
   </button>
@@ -56,22 +53,25 @@ const SearchFilterBar = ({
     (filters.sort !== "recommended" ? 1 : 0);
 
   return (
-    <div className="flex shrink-0 flex-col gap-2.5 py-1">
+    <div className="flex shrink-0 flex-col gap-3">
+      <h1 className="mb-0! sm:text-display-lg!">Find an ustad near you</h1>
+
       <div className="flex items-center gap-2">
-        <div className="flex h-11 flex-1 items-center gap-2.5 rounded-full bg-gray-100 px-4 transition focus-within:ring-2 focus-within:ring-ink">
-          <FaMagnifyingGlass size={14} className="shrink-0 text-gray-500" />
+        <div className="flex h-13 min-w-0 flex-1 items-center gap-3 rounded-lg bg-softer px-4 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
+          <FaMagnifyingGlass size={16} className="shrink-0" />
           <input
             value={filters.q}
             onChange={(e) => onChange({ q: e.target.value })}
-            placeholder="What service do you need?"
-            className="w-full bg-transparent text-[15px] outline-none placeholder:text-gray-500"
+            placeholder="What do you need done?"
+            aria-label="What do you need done?"
+            className="w-full min-w-0 bg-transparent outline-none placeholder:text-body"
           />
           {filters.q && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={() => onChange({ q: "" })}
-              className="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-200"
+              className="shrink-0 rounded-full p-1.5 hover:bg-pressed"
             >
               <FaXmark size={14} />
             </button>
@@ -81,22 +81,24 @@ const SearchFilterBar = ({
         <button
           type="button"
           onClick={onNearMe}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-gray-300 px-3.5 text-sm font-medium transition hover:bg-gray-50"
+          aria-label="Near me"
+          title="Near me"
+          className="icon-button"
         >
-          <FaLocationCrosshairs size={15} />
-          <span className="hidden sm:inline">Near me</span>
+          <FaLocationCrosshairs size={16} />
         </button>
 
         <Dialog.Root>
           <Dialog.Trigger>
             <button
               type="button"
-              className="relative flex h-11 shrink-0 items-center gap-2 rounded-full border border-gray-300 px-3.5 text-sm font-medium transition hover:bg-gray-50"
+              aria-label="Filters"
+              title="Filters"
+              className="icon-button relative"
             >
-              <FaSliders size={15} />
-              <span className="hidden sm:inline">Filters</span>
+              <FaSliders size={16} />
               {activeCount > 0 && (
-                <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-ink text-xs font-medium text-on-ink">
                   {activeCount}
                 </span>
               )}
@@ -106,7 +108,7 @@ const SearchFilterBar = ({
           <Dialog.Content style={{ maxWidth: 420 }}>
             <Dialog.Title>Filters</Dialog.Title>
 
-            <p className="mb-2 mt-4 text-sm font-semibold">Job type</p>
+            <p className="mb-2 mt-4 text-sm font-medium">Job type</p>
             <div className="flex flex-wrap gap-2">
               <Chip
                 active={!filters.jobType}
@@ -125,24 +127,26 @@ const SearchFilterBar = ({
               ))}
             </div>
 
-            <p className="mb-2 mt-5 text-sm font-semibold">Max rate ($)</p>
+            <p className="mb-2 mt-5 text-sm font-medium">Max rate ($)</p>
             <input
               type="number"
               min={0}
               value={filters.maxRate}
               onChange={(e) => onChange({ maxRate: e.target.value })}
               placeholder="Any budget"
-              className="h-11 w-full rounded-xl border border-gray-300 px-3 outline-none transition focus:ring-2 focus:ring-ink"
+              className="h-13 w-full rounded-lg bg-softer px-4 outline-none placeholder:text-body focus:outline-2 focus:-outline-offset-2 focus:outline-ink"
             />
 
-            <p className="mb-2 mt-5 text-sm font-semibold">Sort by</p>
+            <p className="mb-2 mt-5 text-sm font-medium">Sort by</p>
             <RadioGroup.Root
               value={filters.sort}
               onValueChange={(sort) =>
                 onChange({ sort: sort as GigFilters["sort"] })
               }
             >
-              <RadioGroup.Item value="recommended">Newest first</RadioGroup.Item>
+              <RadioGroup.Item value="recommended">
+                Newest first
+              </RadioGroup.Item>
               <RadioGroup.Item value="price_asc">
                 Price: low to high
               </RadioGroup.Item>
@@ -157,7 +161,7 @@ const SearchFilterBar = ({
             <div className="mt-6 flex items-center justify-between">
               <Button
                 variant="soft"
-                color="gray"
+
                 onClick={() =>
                   onChange({ jobType: "", maxRate: "", sort: "recommended" })
                 }
@@ -165,14 +169,14 @@ const SearchFilterBar = ({
                 Reset all
               </Button>
               <Dialog.Close>
-                <Button highContrast>Show results</Button>
+                <Button>Show results</Button>
               </Dialog.Close>
             </div>
           </Dialog.Content>
         </Dialog.Root>
       </div>
 
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 lg:mx-0 lg:px-0">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 lg:mx-0 lg:flex-wrap lg:px-0">
         <Chip
           active={!filters.professionId}
           onClick={() => onChange({ professionId: "" })}
@@ -189,6 +193,7 @@ const SearchFilterBar = ({
               })
             }
           >
+            <ProfessionIcon title={p.title} />
             {p.title}
           </Chip>
         ))}

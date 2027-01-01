@@ -26,7 +26,7 @@ const GoogleButton = ({ callbackUrl = "/" }: { callbackUrl?: string }) => (
   <button
     type="button"
     onClick={() => signIn("google", { callbackUrl })}
-    className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-gray-50"
+    className="pill pill-gray w-full"
   >
     <GoogleG />
     Continue with Google
