@@ -5,8 +5,12 @@ export function logError(
   error: unknown,
   details: Record<string, string | undefined> = {}
 ) {
-  const { name, message, stack } =
+  const { name, message: full, stack: fullStack } =
     error instanceof Error ? error : new Error(String(error));
+  // For broken JSON, the message quotes what somebody sent.
+  const quotes = name === "SyntaxError" && full.includes("JSON");
+  const message = quotes ? "Invalid JSON" : full;
+  const stack = quotes ? fullStack?.replace(full, message) : fullStack;
   console.error(
     JSON.stringify({
       level: "error",

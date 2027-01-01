@@ -88,9 +88,10 @@ const newGig = async (id: string) => {
   return `/api/gigs/${id}`;
 };
 
-const summary = async () =>
+const settled = () => new Promise((r) => setTimeout(r, 200)); // the last times may still be on their way
+const summary = async () => (await settled(),
   (await (await call(null, "GET", "/api/metrics", undefined, { Authorization: "Bearer metrics-token" })).json())
-    .lastTenMinutes;
+    .lastTenMinutes);
 
 test("only the owner changes or deletes a gig", async () => {
   const gig = await newGig("gig1");
@@ -298,6 +299,11 @@ test("an error in a route is counted, and written to the log", async () => {
   const line = log.split("\n").find((l) => l.startsWith('{"level":"error"') && l.includes('"where":"POST /api/gigs"'));
   assert.ok(line, log);
   assert.ok(JSON.parse(line).message);
+  const broken = await fetch(`${BASE}/api/gigs`, {
+    method: "POST", body: `{"title": a private word}`, headers: { cookie: await cookieOf("owner") },
+  });
+  assert.equal(broken.status, 500);
+  await until(() => log.includes("Invalid JSON"), "it's in the log");
   assert.doesNotMatch(log, /a private word/, "what people wrote isn't in the log");
 });
 
