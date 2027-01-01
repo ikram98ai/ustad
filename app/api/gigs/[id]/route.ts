@@ -23,6 +23,8 @@ export async function PATCH(
     where: { id: (await params).id },
   });
   if (!gig) return NextResponse.json({ error: "Invalid gig" }, { status: 404 });
+  if (gig.userId !== session.user.id)
+    return NextResponse.json({ error: "This is not your gig." }, { status: 403 });
 
   const updatedGig = await prisma.gig.update({
     where: { id: gig.id },
@@ -53,6 +55,8 @@ export async function DELETE(
   });
 
   if (!gig) return NextResponse.json({ error: "Invalid gig" }, { status: 404 });
+  if (gig.userId !== session.user.id)
+    return NextResponse.json({ error: "This is not your gig." }, { status: 403 });
 
   await prisma.gig.delete({
     where: { id: gig.id },

@@ -81,6 +81,7 @@ export async function POST(request: NextRequest) {
       title: body.title,
       rate: parseFloat(body.rate),
       range: parseFloat(body.range),
+      job_type: body.job_type,
       professionId: body.professionId,
       description: body.description,
       latitude: body.latitude ?? null,

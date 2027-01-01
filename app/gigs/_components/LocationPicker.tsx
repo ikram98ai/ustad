@@ -6,9 +6,9 @@ import { useRef } from "react";
 import {
   MapContainer,
   Marker,
-  TileLayer,
   useMapEvents,
 } from "react-leaflet";
+import Basemap from "@/app/components/Basemap";
 import { FaLocationCrosshairs } from "react-icons/fa6";
 import toast from "react-hot-toast";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, LatLng } from "@/app/lib/geo";
@@ -58,10 +58,7 @@ const LocationPicker = ({ value, onChange }: Props) => {
         scrollWheelZoom={false}
         className="z-0 h-full w-full"
       >
-        <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        />
+        <Basemap />
         <ClickHandler onPick={onChange} />
         {value && (
           <Marker

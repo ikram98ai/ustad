@@ -59,12 +59,15 @@ const SignUpForm = () => {
         router.push("/auth/signin");
         return;
       }
-      router.push("/auth/complete-profile");
-      router.refresh();
+      // A full page load, because the client router still holds the redirects
+      // to sign-in that it prefetched while this visitor was signed out.
+      window.location.assign("/auth/complete-profile");
     } catch (err) {
       setSubmitting(false);
       if (err instanceof AxiosError && err.response?.status === 409)
         setError("An account with this email already exists.");
+      else if (err instanceof AxiosError && err.response?.status === 429)
+        setError(err.response.data.error);
       else setError("Could not create your account. Please try again.");
     }
   });

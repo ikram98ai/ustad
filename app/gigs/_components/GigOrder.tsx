@@ -52,7 +52,11 @@ const GigOrder = ({ gigId, ownerId }: Props) => {
       router.refresh();
     } catch (error) {
       setSubmitting(false);
-      toast.error("An unexpected error occurred.");
+      toast.error(
+        axios.isAxiosError(error) && error.response?.status === 429
+          ? error.response.data.error
+          : "An unexpected error occurred."
+      );
     }
   });
 

@@ -3,7 +3,8 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, useMap } from "react-leaflet";
+import Basemap from "@/app/components/Basemap";
 import { Avatar } from "@radix-ui/themes";
 import {
   FaCompress,
@@ -14,11 +15,6 @@ import {
 import { formatRate } from "@/app/lib/format";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, LatLng, MapBounds } from "@/app/lib/geo";
 import { ExploreGig } from "./types";
-
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 const pinIcon = (gig: ExploreGig, active: boolean) =>
   L.divIcon({
@@ -171,7 +167,7 @@ const GigMap = ({
         zoomControl={false}
         className="z-0 h-full w-full"
       >
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+        <Basemap />
         <MapEffects
           located={located}
           selected={selected}

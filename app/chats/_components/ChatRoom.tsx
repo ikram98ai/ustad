@@ -133,7 +133,11 @@ const ChatRoom = ({
       { chatId, text: messageText },
       (res: SendAck) => {
         if (res?.ok && res.message) appendMessage(res.message);
-        else toast.error(res?.error || "Could not send the message.");
+        else {
+          toast.error(res?.error || "Could not send the message.");
+          // Give the text back, unless they have started on the next message.
+          setText((current) => current || messageText);
+        }
       }
     );
     setText("");

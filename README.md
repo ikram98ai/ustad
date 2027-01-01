@@ -209,6 +209,11 @@ npm run dev
 | `npm run build` | Production build (Turbopack)                    |
 | `npm start`     | Production server via `tsx server.ts`           |
 | `npm run lint`  | ESLint (flat config)                            |
+| `npm test`      | Tests against the built app and `TEST_DATABASE_URL` (emptied; its name must end in `_test`) |
+| `npm run load-test` | Many people at once, checked against our targets |
+| `npm run backup` | Back up the database; `backup:rehearse` tries the restore |
+
+Targets, metrics, backups and limits are explained in [docs/reliability.md](docs/reliability.md).
 
 > **Deployment note:** chat and notifications need a long-lived Node process
 > for the Socket.IO server — deploy to a VPS/container platform (Railway,

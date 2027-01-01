@@ -1,8 +1,18 @@
 import "dotenv/config";
-import { createServer } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import next from "next";
 import { decode } from "next-auth/jwt";
-import { Server } from "socket.io";
+import { timingSafeEqual } from "node:crypto";
+import { Server, type Socket } from "socket.io";
+import { CLIENT_IP_HEADER, clientIp } from "./app/lib/clientIp";
+import { logError } from "./app/lib/logError";
+import { Metrics, routeName } from "./app/lib/metrics";
+import limiter, { waitText } from "./app/lib/rateLimit";
+import { TARGETS } from "./app/lib/targets";
 import prisma from "./prisma/client";
 import type { Chat, Message } from "./prisma/generated/client";
 
@@ -14,6 +24,73 @@ const app = next({ dev, hostname, port });
 const handler = app.getRequestHandler();
 
 const MAX_MESSAGE_LENGTH = 5000;
+
+const metrics = new Metrics();
+const startedAt = Date.now();
+
+// Times every page and API call, from the moment it's read to its last byte.
+function measure(req: IncomingMessage, res: ServerResponse) {
+  const name = routeName(req.method, req.url);
+  if (!name) return;
+  const start = performance.now();
+  // "close" and not "finish": it also comes when somebody gives up waiting, and
+  // those are the waits that we most need to see.
+  res.once("close", () =>
+    metrics.record(name, performance.now() - start, res.statusCode >= 500)
+  );
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  res.end(JSON.stringify(body));
+}
+
+// For an uptime check: is the process there, and can it reach the database?
+async function health(res: ServerResponse) {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    sendJson(res, 200, { ok: true });
+  } catch (error) {
+    logError("health", error);
+    sendJson(res, 503, { ok: false });
+  }
+}
+
+// The last ten minutes. Off until METRICS_TOKEN is set.
+function showMetrics(req: IncomingMessage, res: ServerResponse) {
+  const token = process.env.METRICS_TOKEN;
+  const sent = Buffer.from(req.headers.authorization ?? "");
+  const wanted = Buffer.from(`Bearer ${token}`);
+  if (!token || sent.length !== wanted.length || !timingSafeEqual(sent, wanted))
+    return sendJson(res, 404, { error: "Not found" });
+  sendJson(res, 200, {
+    upSeconds: Math.round((Date.now() - startedAt) / 1000),
+    targets: TARGETS,
+    lastTenMinutes: metrics.summary(),
+  });
+}
+
+// Runs a socket event's handler, and keeps its time and its errors.
+async function measured(
+  event: string,
+  socket: Socket,
+  run: () => Promise<void>,
+  onError: () => void
+) {
+  const start = performance.now();
+  let failed = false;
+  try {
+    await run();
+  } catch (error) {
+    failed = true;
+    logError(`socket ${event}`, error, { userId: socket.data.userId });
+    onError();
+  }
+  metrics.record(`socket ${event}`, performance.now() - start, failed);
+}
 
 const parseCookies = (header = ""): Record<string, string> =>
   header.split(";").reduce<Record<string, string>>((cookies, part) => {
@@ -77,8 +154,22 @@ interface SendAck {
   error?: string;
 }
 
+// A browser can send anything as the callback, and calling a string would throw.
+const asAck = <T>(callback: unknown) =>
+  typeof callback === "function" ? (callback as (res: T) => void) : undefined;
+
 app.prepare().then(() => {
-  const httpServer = createServer(handler);
+  const httpServer = createServer((req, res) => {
+    req.headers[CLIENT_IP_HEADER] = clientIp(
+      req.socket.remoteAddress,
+      req.headers["x-forwarded-for"]
+    );
+    const path = req.url?.split("?")[0];
+    if (path === "/api/health") return health(res);
+    if (path === "/api/metrics") return showMetrics(req, res);
+    measure(req, res);
+    return handler(req, res);
+  });
   const io = new Server(httpServer);
 
   // API routes run in this same process (custom server), so they can push
@@ -116,8 +207,9 @@ app.prepare().then(() => {
     if (wasOffline)
       socket.broadcast.emit("presence:update", { userId, online: true });
 
-    socket.on("chat:join", async (chatId, ack?: (res: JoinAck) => void) => {
-      try {
+    socket.on("chat:join", (chatId, callback?: unknown) => {
+      const ack = asAck<JoinAck>(callback);
+      return measured("chat:join", socket, async () => {
         const chat = await prisma.chat.findUnique({
           where: { id: String(chatId) },
         });
@@ -130,9 +222,7 @@ app.prepare().then(() => {
           ok: true,
           online: io.sockets.adapter.rooms.has(userRoom(otherId)),
         });
-      } catch (error) {
-        ack?.({ ok: false });
-      }
+      }, () => ack?.({ ok: false }));
     });
 
     socket.on("chat:leave", (chatId) => {
@@ -148,8 +238,9 @@ app.prepare().then(() => {
       });
     });
 
-    socket.on("message:send", async (payload, ack?: (res: SendAck) => void) => {
-      try {
+    socket.on("message:send", (payload, callback?: unknown) => {
+      const ack = asAck<SendAck>(callback);
+      return measured("message:send", socket, async () => {
         const chatId = String(payload?.chatId ?? "");
         const text = String(payload?.text ?? "").trim();
         if (!chatId || !text || text.length > MAX_MESSAGE_LENGTH)
@@ -158,6 +249,13 @@ app.prepare().then(() => {
         const chat = await prisma.chat.findUnique({ where: { id: chatId } });
         if (!chat || !isParticipant(chat, userId))
           return ack?.({ ok: false, error: "Chat not found." });
+
+        const wait = limiter.take("message", userId);
+        if (wait)
+          return ack?.({
+            ok: false,
+            error: `You're sending messages too fast. ${waitText(wait)}`,
+          });
 
         const message = await prisma.message.create({
           data: { chatId, senderId: userId, text },
@@ -173,10 +271,11 @@ app.prepare().then(() => {
 
         const recipientId =
           chat.senderId === userId ? chat.receiverId : chat.senderId;
-        notifyMessage(io, message, recipientId).catch(() => {});
-      } catch (error) {
-        ack?.({ ok: false, error: "Could not send the message." });
-      }
+        // The message itself is safe by now, so the sender isn't told.
+        notifyMessage(io, message, recipientId).catch((error) =>
+          logError("message notification", error, { messageId: message.id })
+        );
+      }, () => ack?.({ ok: false, error: "Could not send the message." }));
     });
 
     socket.on("disconnect", () => {

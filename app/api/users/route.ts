@@ -1,4 +1,6 @@
 import { signUpSchema } from "@/app/validationSchemas";
+import { CLIENT_IP_HEADER } from "@/app/lib/clientIp";
+import limiter, { tooMany } from "@/app/lib/rateLimit";
 import prisma from "@/prisma/client";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
@@ -10,6 +12,12 @@ export async function POST(request: NextRequest) {
   const validation = signUpSchema.safeParse(body);
   if (!validation.success)
     return NextResponse.json(validation.error.issues, { status: 400 });
+
+  const wait = limiter.take(
+    "signUp",
+    request.headers.get(CLIENT_IP_HEADER) ?? "unknown"
+  );
+  if (wait) return tooMany(wait);
 
   const email = validation.data.email.toLowerCase().trim();
 
