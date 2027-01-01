@@ -196,13 +196,14 @@ test("metrics need the token, and show times without ids", async () => {
 test("an error in a route is counted, and written to the log", async () => {
   // The database refuses a job type that does not exist, and the route lets that through.
   const response = await call("owner", "POST", "/api/gigs", {
-    title: "x", rate: "1", range: "1", job_type: "NEVER", professionId: "plumber", description: "x",
+    title: "a private word", rate: "1", range: "1", job_type: "NEVER", professionId: "plumber", description: "x",
   });
   assert.equal(response.status, 500);
   assert.equal((await summary())["POST /api/gigs"].errors, 1);
   const line = log.split("\n").find((l) => l.startsWith('{"level":"error"') && l.includes('"where":"POST /api/gigs"'));
   assert.ok(line, log);
   assert.ok(JSON.parse(line).message);
+  assert.doesNotMatch(log, /a private word/, "what people wrote isn't in the log");
 });
 
 test("a backup can be restored, and a damaged one is noticed", async () => {
