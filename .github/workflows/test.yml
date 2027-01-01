@@ -1,0 +1,39 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ustad
+          POSTGRES_PASSWORD: ustad
+          POSTGRES_DB: ustad_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ustad -d ustad_test"
+          --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://ustad:ustad@localhost:5433/ustad_test
+      TEST_DATABASE_URL: postgresql://ustad:ustad@localhost:5433/ustad_test
+      NEXTAUTH_SECRET: only-for-the-tests
+      GOOGLE_CLIENT_ID: x
+      GOOGLE_CLIENT_SECRET: x
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test

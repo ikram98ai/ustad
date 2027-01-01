@@ -66,6 +66,8 @@ const SignUpForm = () => {
       setSubmitting(false);
       if (err instanceof AxiosError && err.response?.status === 409)
         setError("An account with this email already exists.");
+      else if (err instanceof AxiosError && err.response?.status === 429)
+        setError(err.response.data.error);
       else setError("Could not create your account. Please try again.");
     }
   });

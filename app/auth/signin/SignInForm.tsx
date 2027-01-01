@@ -20,6 +20,8 @@ type SignInData = z.infer<typeof signInSchema>;
 
 const authErrorMessages: Record<string, string> = {
   CredentialsSignin: "Invalid email or password.",
+  TooManySignIns:
+    "Too many failed tries. Please wait 15 minutes, then try again.",
   OAuthAccountNotLinked:
     "This email is already linked to another sign-in method.",
 };
@@ -57,7 +59,7 @@ const SignInFormInner = () => {
       password: data.password,
     });
     if (res?.error) {
-      setError("Invalid email or password.");
+      setError(authErrorMessages[res.error] ?? "Could not sign you in.");
       setSubmitting(false);
     } else {
       // A full page load, because the client router still holds the redirects

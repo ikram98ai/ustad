@@ -37,3 +37,6 @@ next-env.d.ts
 
 # generated prisma client
 /prisma/generated
+
+# database backups: they hold personal data
+/backups
