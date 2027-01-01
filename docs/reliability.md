@@ -52,7 +52,7 @@ together. Each row is one run, with 30 to 60 seconds of actions:
 
 | Version | Got a live connection | Open a gig, p95 | Actions that failed | Targets |
 | --- | --- | --- | --- | --- |
-| The first version (834b0e1) with 100 people | 100 of 100 | 23 ms | 0 | met |
+| The first version (834b0e1) with 100 people, each with an action every 10 s | 100 of 100 | 23 ms | 0 | met |
 | The first version | 3,576 of 10,000 | of those answered: 306 ms | 65% | missed |
 | 1. Tell only who is watching that you're online | 10,000 | 6,517 ms | 26% | missed |
 | 2. Indexes too | 10,000 | 861 ms | 28% | missed |
