@@ -193,6 +193,21 @@ test("metrics need the token, and show times without ids", async () => {
   assert.ok(!names.some((name) => /gig1|gig2|chat1/.test(name)));
 });
 
+test("somebody who gives up waiting is counted", async () => {
+  const count = async () => (await summary())["POST /api/users"].count;
+  const earlier = await count();
+  const body = JSON.stringify({ email: "impatient@example.test", password: "right-password" });
+  await assert.rejects(
+    fetch(`${BASE}/api/users`, {
+      method: "POST", body, signal: AbortSignal.timeout(60), // hashing takes longer
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.9" },
+    })
+  );
+  for (let i = 0; i < 20 && (await count()) === earlier; i++)
+    await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await count(), earlier + 1);
+});
+
 test("an error in a route is counted, and written to the log", async () => {
   // The database refuses a job type that does not exist, and the route lets that through.
   const response = await call("owner", "POST", "/api/gigs", {

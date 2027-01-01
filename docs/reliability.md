@@ -29,6 +29,9 @@ errors, p50, p95 and p99 of the last ten minutes. Read p99 with care when the co
 
 - Times are counted in ranges, so a percentile reads up to 10% too high, never too low.
 - They are the server's times. What a person waits also has the network in it.
+- The clock starts when the process gets to a request. When it's overloaded, requests wait before that too, so
+  people can wait much longer than it says. The load test measures from the outside.
+- Somebody who gives up waiting is counted, with the time until then, but not as an error.
 - The numbers are in memory: a restart clears them.
 - `GET /api/health` answers 200 when the database can be reached, and 503 when not. Point an uptime check at it.
 - Errors are written to the log, one line of JSON each, with `"level":"error"` and `where`.
@@ -43,7 +46,8 @@ npm run load-test -- --rate 20 --seconds 30
 It plays many people at once, prints what they waited, and fails if a target is missed. It refuses to run
 against anything but this computer, and deletes what it made.
 
-On 2027-01-01, on a 4-core machine that ran the app, the database and the test together, with 20,000 gigs:
+On 2027-01-01, on a 4-core machine that ran the app, the database and the test together, with 20,000 gigs.
+Each row is one run, one after the other, of 20, 15 and 15 seconds:
 
 | Actions a second | Search the map, p95 | Open a gig, p95 | Targets |
 | --- | --- | --- | --- |
@@ -51,7 +55,7 @@ On 2027-01-01, on a 4-core machine that ran the app, the database and the test t
 | 100 | 29 ms | 75 ms | met |
 | 150 | 3,101 ms | 3,026 ms | missed |
 
-These show the shape, not what the real server can do.
+Near the limit, runs differ a lot. These show the shape, not what the real server can do.
 
 ## Backups
 

@@ -33,7 +33,9 @@ function measure(req: IncomingMessage, res: ServerResponse) {
   const name = routeName(req.method, req.url);
   if (!name) return;
   const start = performance.now();
-  res.once("finish", () =>
+  // "close" and not "finish": it also comes when somebody gives up waiting, and
+  // those are the waits that we most need to see.
+  res.once("close", () =>
     metrics.record(name, performance.now() - start, res.statusCode >= 500)
   );
 }
