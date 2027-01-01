@@ -44,7 +44,7 @@ Ustad puts the whole flow in one app:
 
 ```
                 ┌──────────────────────────────────────────────┐
-                │   server.ts  (one Node process, one port)    │
+                │   server.ts  (one or more copies, one port)  │
                 │                                              │
   browser ──────┤  Next.js handler        Socket.IO server     │
    HTTP         │  ├─ pages (RSC)         ├─ JWT cookie auth   │
@@ -61,10 +61,12 @@ Ustad puts the whole flow in one app:
 
 Key decisions:
 
-- **One process, one port.** `server.ts` boots Next and attaches Socket.IO to
+- **One program, one port.** `server.ts` boots Next and attaches Socket.IO to
   the same HTTP server — no CORS, no second deployment. Because API routes run
-  in this process, they push real-time events through `globalThis.io`
+  in the same process, they push real-time events through `globalThis.io`
   (see `app/lib/notifications.ts`).
+- **Several copies on one computer.** `WEB_CONCURRENCY` copies share the port,
+  the limits and the live events (see `app/lib/shared.ts`).
 - **Sockets are authenticated.** The Socket.IO middleware verifies the
   NextAuth JWT session cookie with `next-auth/jwt` before a connection is
   accepted; the session strategy is JWT, so no database round-trip is needed.
@@ -92,7 +94,7 @@ Key decisions:
 | `message:new`     | server → room   | Live message for everyone else in the chat     |
 | `chat:typing`     | both            | Typing indicator relay                         |
 | `chats:updated`   | server → users  | Refresh the chat list after any new message    |
-| `presence:update` | server → all    | Online/offline status changes                  |
+| `presence:update` | server → chat   | Online/offline, to whoever has a chat with them open |
 | `notification:new`| server → user   | Live notification (message, order, or system)  |
 
 ## Data models
@@ -210,7 +212,7 @@ npm run dev
 | `npm start`     | Production server via `tsx server.ts`           |
 | `npm run lint`  | ESLint (flat config)                            |
 | `npm test`      | Tests against the built app and `TEST_DATABASE_URL` (emptied; its name must end in `_test`) |
-| `npm run load-test` | Many people at once, checked against our targets |
+| `npm run load-test` | 10,000 people at once from four threads, checked against our targets |
 | `npm run backup` | Back up the database; `backup:rehearse` tries the restore |
 
 Targets, metrics, backups and limits are explained in [docs/reliability.md](docs/reliability.md).

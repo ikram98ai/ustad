@@ -5,7 +5,7 @@ import prisma from "@/prisma/client";
 import { NextAuthOptions } from "next-auth";
 import bcrypt from "bcryptjs";
 import { CLIENT_IP_HEADER } from "@/app/lib/clientIp";
-import limiter from "@/app/lib/rateLimit";
+import shared from "@/app/lib/shared";
 
 const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -25,16 +25,14 @@ const authOptions: NextAuthOptions = {
 
         const email = credentials.email.toLowerCase().trim();
         const address = String(request.headers?.[CLIENT_IP_HEADER] ?? "unknown");
-        const limits = [
-          ["signInHere", `${email} ${address}`],
-          ["signInEmail", email],
-          ["signInAddress", address],
-        ] as const;
-        if (limits.some(([name, who]) => limiter.wait(name, who)))
-          throw new Error("TooManySignIns"); // read by SignInForm
         // Counted now and taken back if the password is right: guesses sent all
         // at once would otherwise pass before the first of them has failed.
-        limits.forEach(([name, who]) => limiter.count(name, who));
+        const wait = await shared.take(
+          ["signInHere", `${email} ${address}`],
+          ["signInEmail", email],
+          ["signInAddress", address]
+        );
+        if (wait) throw new Error("TooManySignIns"); // read by SignInForm
 
         const user = await prisma.user.findUnique({ where: { email } });
         // Users created through Google have no password; they must keep
@@ -46,9 +44,11 @@ const authOptions: NextAuthOptions = {
           user.hashedPassword
         );
         if (!isValid) return null;
-        limiter.clear("signInHere", `${email} ${address}`);
-        limiter.giveBack("signInEmail", email);
-        limiter.giveBack("signInAddress", address);
+        await Promise.all([
+          shared.clearLimit("signInHere", `${email} ${address}`),
+          shared.giveBack("signInEmail", email),
+          shared.giveBack("signInAddress", address),
+        ]);
 
         return {
           id: user.id,

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import cluster from "node:cluster";
 import {
   createServer,
   type IncomingMessage,
@@ -7,11 +8,13 @@ import {
 import next from "next";
 import { decode } from "next-auth/jwt";
 import { timingSafeEqual } from "node:crypto";
+import { createAdapter, setupPrimary } from "@socket.io/cluster-adapter";
 import { Server, type Socket } from "socket.io";
 import { CLIENT_IP_HEADER, clientIp } from "./app/lib/clientIp";
 import { logError } from "./app/lib/logError";
-import { Metrics, routeName } from "./app/lib/metrics";
-import limiter, { waitText } from "./app/lib/rateLimit";
+import { routeName } from "./app/lib/metrics";
+import { waitText } from "./app/lib/rateLimit";
+import shared, { answerWorkers } from "./app/lib/shared";
 import { TARGETS } from "./app/lib/targets";
 import prisma from "./prisma/client";
 import type { Chat, Message } from "./prisma/generated/client";
@@ -20,12 +23,12 @@ const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
 const port = parseInt(process.env.PORT || "3000", 10);
 
-const app = next({ dev, hostname, port });
-const handler = app.getRequestHandler();
+// How many copies of this program share the work. One copy does nearly all of its work
+// on one processor core, however many there are.
+const copies = dev ? 1 : Math.max(1, parseInt(process.env.WEB_CONCURRENCY || "1", 10) || 1);
 
 const MAX_MESSAGE_LENGTH = 5000;
 
-const metrics = new Metrics();
 const startedAt = Date.now();
 
 // Times every page and API call, from the moment it's read to its last byte.
@@ -36,7 +39,7 @@ function measure(req: IncomingMessage, res: ServerResponse) {
   // "close" and not "finish": it also comes when somebody gives up waiting, and
   // those are the waits that we most need to see.
   res.once("close", () =>
-    metrics.record(name, performance.now() - start, res.statusCode >= 500)
+    shared.record(name, performance.now() - start, res.statusCode >= 500)
   );
 }
 
@@ -60,7 +63,7 @@ async function health(res: ServerResponse) {
 }
 
 // The last ten minutes. Off until METRICS_TOKEN is set.
-function showMetrics(req: IncomingMessage, res: ServerResponse) {
+async function showMetrics(req: IncomingMessage, res: ServerResponse) {
   const token = process.env.METRICS_TOKEN;
   const sent = Buffer.from(req.headers.authorization ?? "");
   const wanted = Buffer.from(`Bearer ${token}`);
@@ -69,7 +72,7 @@ function showMetrics(req: IncomingMessage, res: ServerResponse) {
   sendJson(res, 200, {
     upSeconds: Math.round((Date.now() - startedAt) / 1000),
     targets: TARGETS,
-    lastTenMinutes: metrics.summary(),
+    lastTenMinutes: await shared.summary(),
   });
 }
 
@@ -89,7 +92,7 @@ async function measured(
     logError(`socket ${event}`, error, { userId: socket.data.userId });
     onError();
   }
-  metrics.record(`socket ${event}`, performance.now() - start, failed);
+  shared.record(`socket ${event}`, performance.now() - start, failed);
 }
 
 const parseCookies = (header = ""): Record<string, string> =>
@@ -104,6 +107,9 @@ const parseCookies = (header = ""): Record<string, string> =>
 
 const userRoom = (userId: string) => `user:${userId}`;
 const chatRoom = (chatId: string) => `chat:${chatId}`;
+// The people who have a chat with this person open. Only they see whether the
+// person is online, so only they are told.
+const watchersRoom = (userId: string) => `watching:${userId}`;
 
 const isParticipant = (chat: Chat, userId: string) =>
   chat.senderId === userId || chat.receiverId === userId;
@@ -158,7 +164,23 @@ interface SendAck {
 const asAck = <T>(callback: unknown) =>
   typeof callback === "function" ? (callback as (res: T) => void) : undefined;
 
-app.prepare().then(() => {
+// The first process does no work for visitors. It starts the copies, starts a new one
+// when one dies, and keeps what they share.
+function startCopies() {
+  setupPrimary(); // passes live events from one copy to the others
+  answerWorkers();
+  for (let i = 0; i < copies; i++) cluster.fork();
+  cluster.on("exit", (worker, code, signal) => {
+    logError("process", new Error(`Copy ${worker.id} ended (${signal || code})`));
+    setTimeout(() => cluster.fork(), 1000); // not at once, if it can't even start
+  });
+}
+
+async function startApp() {
+  const app = next({ dev, hostname, port });
+  const handler = app.getRequestHandler();
+  await app.prepare();
+
   const httpServer = createServer((req, res) => {
     req.headers[CLIENT_IP_HEADER] = clientIp(
       req.socket.remoteAddress,
@@ -170,7 +192,10 @@ app.prepare().then(() => {
     measure(req, res);
     return handler(req, res);
   });
-  const io = new Server(httpServer);
+  const io = new Server(httpServer, {
+    transports: ["websocket"], // see app/chats/socket.ts
+    adapter: cluster.isWorker ? createAdapter() : undefined,
+  });
 
   // API routes run in this same process (custom server), so they can push
   // real-time notifications through globalThis.io — see app/lib/notifications.ts.
@@ -202,10 +227,11 @@ app.prepare().then(() => {
   io.on("connection", (socket) => {
     const userId: string = socket.data.userId;
 
-    const wasOffline = !io.sockets.adapter.rooms.has(userRoom(userId));
     socket.join(userRoom(userId));
-    if (wasOffline)
-      socket.broadcast.emit("presence:update", { userId, online: true });
+    shared.arrive(userId).then((isFirst) => {
+      if (isFirst)
+        io.to(watchersRoom(userId)).emit("presence:update", { userId, online: true });
+    });
 
     socket.on("chat:join", (chatId, callback?: unknown) => {
       const ack = asAck<JoinAck>(callback);
@@ -218,15 +244,19 @@ app.prepare().then(() => {
         socket.join(chatRoom(chat.id));
         const otherId =
           chat.senderId === userId ? chat.receiverId : chat.senderId;
+        socket.join(watchersRoom(otherId));
         ack?.({
           ok: true,
-          online: io.sockets.adapter.rooms.has(userRoom(otherId)),
+          online: await shared.isOnline(otherId),
         });
       }, () => ack?.({ ok: false }));
     });
 
     socket.on("chat:leave", (chatId) => {
       socket.leave(chatRoom(String(chatId)));
+      // The app shows one chat at a time, so nobody else is being watched.
+      for (const room of socket.rooms)
+        if (room.startsWith(watchersRoom(""))) socket.leave(room);
     });
 
     socket.on("chat:typing", (payload) => {
@@ -250,7 +280,7 @@ app.prepare().then(() => {
         if (!chat || !isParticipant(chat, userId))
           return ack?.({ ok: false, error: "Chat not found." });
 
-        const wait = limiter.take("message", userId);
+        const wait = await shared.take(["message", userId]);
         if (wait)
           return ack?.({
             ok: false,
@@ -279,12 +309,17 @@ app.prepare().then(() => {
     });
 
     socket.on("disconnect", () => {
-      if (!io.sockets.adapter.rooms.has(userRoom(userId)))
-        socket.broadcast.emit("presence:update", { userId, online: false });
+      shared.leave(userId).then((isLast) => {
+        if (isLast)
+          io.to(watchersRoom(userId)).emit("presence:update", { userId, online: false });
+      });
     });
   });
 
   httpServer.listen(port, () => {
     console.log(`> Ready on http://${hostname}:${port}`);
   });
-});
+}
+
+if (copies > 1 && cluster.isPrimary) startCopies();
+else startApp();

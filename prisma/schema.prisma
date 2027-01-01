@@ -36,6 +36,7 @@ model Gig {
   orders       Order[]
 
   @@index([latitude, longitude])
+  @@index([userId])
 }
 
 enum JobType {
@@ -63,6 +64,9 @@ model Order {
   user         User        @relation(fields: [userId], references: [id])
   gigId        String
   gigUser      Gig         @relation(fields: [gigId], references: [id])
+
+  @@index([userId])
+  @@index([gigId])
 }
 
 enum OrderStatus {
@@ -89,6 +93,7 @@ model Chat {
   messages  Message[]
 
   @@unique([receiverId, senderId])
+  @@index([senderId])
 }
 
 model Message {
@@ -99,6 +104,8 @@ model Message {
   chat     Chat     @relation(fields: [chatId], references: [id])
   text     String   @db.Text
   at       DateTime @default(now())
+
+  @@index([chatId, at])
 }
 
 model Notification {

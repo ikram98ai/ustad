@@ -2,8 +2,8 @@
 //
 // Each route keeps one histogram a minute, for the last ten minutes. We count how
 // many requests fell into each range of times instead of keeping every time:
-// it takes a fixed amount of memory, and counts from different minutes (or, one
-// day, different machines) can be added up. Percentiles can't be averaged.
+// it takes a fixed amount of memory, and counts from different minutes can be
+// added up. Percentiles can't be averaged.
 
 const WINDOW_MINUTES = 10;
 // Every bucket ends 10% higher than the one before it, from 0.1 ms to over two
