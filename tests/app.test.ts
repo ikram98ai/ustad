@@ -8,7 +8,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { encode } from "next-auth/jwt";
 import { Client } from "pg";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 import { LIMITS } from "../app/lib/rateLimit";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -34,6 +34,7 @@ const env = {
 const db = new Client({ connectionString: url });
 let server: ChildProcess;
 let log = "";
+const COPIES = Number(process.env.WEB_CONCURRENCY || 1);
 
 const tsx = path.resolve("node_modules/.bin/tsx");
 
@@ -87,9 +88,10 @@ const newGig = async (id: string) => {
   return `/api/gigs/${id}`;
 };
 
-const summary = async () =>
+const settled = () => new Promise((r) => setTimeout(r, 200)); // the last times may still be on their way
+const summary = async () => (await settled(),
   (await (await call(null, "GET", "/api/metrics", undefined, { Authorization: "Bearer metrics-token" })).json())
-    .lastTenMinutes;
+    .lastTenMinutes);
 
 test("only the owner changes or deletes a gig", async () => {
   const gig = await newGig("gig1");
@@ -185,6 +187,85 @@ test("messages are limited, timed, and survive a broken callback", async () => {
   assert.ok(sent.p50 <= sent.p95 && sent.p95 <= sent.p99);
 });
 
+const connect = async (as: string) => {
+  const socket = io(BASE, { extraHeaders: { cookie: await cookieOf(as) }, transports: ["websocket"], forceNew: true });
+  await new Promise<void>((resolve, reject) => {
+    socket.once("connect", resolve);
+    socket.once("connect_error", reject);
+  });
+  return socket;
+};
+const until = async (true_: () => boolean, what: string) => {
+  for (let i = 0; i < 50 && !true_(); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(true_(), what);
+};
+
+test("only the person in the chat with you is told that you come and go", async () => {
+  await db.query(`INSERT INTO "Chat" (id, "senderId", "receiverId") VALUES ('chat2', 'stranger', 'owner')`);
+  const sockets: Socket[] = [];
+  const open = async (as: string) => (sockets.push(await connect(as)), sockets.at(-1)!);
+  try {
+    const watcher = await open("customer");
+    const other = await open("stranger"); // has a chat with the owner, but isn't in it
+    const seen: boolean[] = [];
+    let told = 0;
+    watcher.on("presence:update", (p) => p.userId === "owner" && seen.push(p.online));
+    other.on("presence:update", () => told++);
+    const join = () => watcher.timeout(5000).emitWithAck("chat:join", "chat1");
+
+    assert.deepEqual(await join(), { ok: true, online: false });
+    const phone = await open("owner");
+    await until(() => seen.length === 1, "the watcher sees the owner arrive");
+    assert.deepEqual(await join(), { ok: true, online: true });
+    const laptop = await open("owner"); // the same person again, maybe in another copy
+    phone.disconnect();
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(seen, [true], "still there, on the laptop");
+    laptop.disconnect();
+    await until(() => seen.length === 2, "the watcher sees the owner leave");
+    assert.deepEqual(seen, [true, false]);
+
+    watcher.emit("chat:leave", "chat1");
+    await open("owner");
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(seen.length, 2, "not told any more after leaving the chat");
+    assert.equal(told, 0);
+  } finally {
+    sockets.forEach((s) => s.disconnect());
+  }
+});
+
+test("a message reaches everyone in the chat, whichever copy they're in", async () => {
+  await db.query(`INSERT INTO "Chat" (id, "senderId", "receiverId") VALUES ('chat3', 'owner', 'stranger')`);
+  // More windows than copies, so they can't all be in the same one.
+  const windows = await Promise.all(Array.from({ length: 4 }, () => connect("stranger")));
+  const sender = await connect("owner");
+  try {
+    let got = 0;
+    for (const w of windows) {
+      w.on("message:new", () => got++);
+      assert.ok((await w.timeout(5000).emitWithAck("chat:join", "chat3")).ok);
+    }
+    assert.ok((await sender.timeout(5000).emitWithAck("message:send", { chatId: "chat3", text: "hello" })).ok);
+    await until(() => got === windows.length, "every window gets it");
+  } finally {
+    [...windows, sender].forEach((s) => s.disconnect());
+  }
+});
+
+test("when a copy dies, the others go on and a new one starts", { skip: COPIES < 2 }, async () => {
+  const copies = () =>
+    execFileSync("ps", ["-o", "pid=", "--ppid", String(server.pid)], { encoding: "utf8" })
+      .split("\n").map(Number).filter(Boolean)
+      .filter((pid) => execFileSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).includes("server.ts"));
+  const before = copies();
+  assert.equal(before.length, COPIES);
+  process.kill(before[0], "SIGKILL");
+  await until(() => log.includes('"where":"process"'), "it's in the log");
+  for (let i = 0; i < 10; i++) assert.equal((await call(null, "GET", "/api/health")).status, 200);
+  await until(() => copies().length === COPIES, "a new copy starts");
+});
+
 test("metrics need the token, and show times without ids", async () => {
   assert.equal((await call(null, "GET", "/api/metrics")).status, 404);
   assert.equal((await call(null, "GET", "/api/metrics", undefined, { Authorization: "Bearer wrong" })).status, 404);
@@ -218,6 +299,11 @@ test("an error in a route is counted, and written to the log", async () => {
   const line = log.split("\n").find((l) => l.startsWith('{"level":"error"') && l.includes('"where":"POST /api/gigs"'));
   assert.ok(line, log);
   assert.ok(JSON.parse(line).message);
+  const broken = await fetch(`${BASE}/api/gigs`, {
+    method: "POST", body: `{"title": a private word}`, headers: { cookie: await cookieOf("owner") },
+  });
+  assert.equal(broken.status, 500);
+  await until(() => log.includes("Invalid JSON"), "it's in the log");
   assert.doesNotMatch(log, /a private word/, "what people wrote isn't in the log");
 });
 

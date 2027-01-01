@@ -2,182 +2,146 @@
  * Plays many people using Ustad at once, and compares what they wait with
  * app/lib/targets.ts. Ends with an error if a target is missed.
  *
- * Usage: npm run load-test [-- --rate 20 --seconds 30]
+ * Usage: npm run load-test [-- --people 10000 --threads 4 --every 60 --seconds 60]
  *
- * It makes its own people, gig, orders and messages, and deletes them at the end.
+ * All the people have the app open, and each does something every `every` seconds.
+ * They are shared out over several threads (load-test-thread.ts), because one thread
+ * can't play so many without becoming slow itself, and we'd measure that instead.
+ *
+ * It makes its own people, gigs, orders and chats, and deletes them at the end.
  * It only runs against this computer: never point it at the real Ustad.
  */
 import "dotenv/config";
-import { encode } from "next-auth/jwt";
-import { io, type Socket } from "socket.io-client";
 import { parseArgs } from "node:util";
-import prisma from "../prisma/client";
+import { Worker } from "node:worker_threads";
+import { Client } from "pg";
 import { AVAILABILITY, TARGETS, type Action } from "../app/lib/targets";
-import { LIMITS } from "../app/lib/rateLimit";
+import type { Job, Result } from "./load-test-thread";
 import { fail, requireEnv } from "./pg";
 
 const { values } = parseArgs({
   options: {
     url: { type: "string", default: "http://localhost:3000" },
-    rate: { type: "string", default: "20" }, // actions a second, all together
-    seconds: { type: "string", default: "30" },
+    people: { type: "string", default: "10000" },
+    threads: { type: "string", default: "4" },
+    every: { type: "string", default: "60" }, // seconds between two actions of one person
+    seconds: { type: "string", default: "60" },
+    arrive: { type: "string", default: "60" }, // seconds in which they all open the app
   },
 });
-const RATE = Number(values.rate);
+const PEOPLE = Number(values.people);
+const THREADS = Number(values.threads);
+const EVERY = Number(values.every);
 const SECONDS = Number(values.seconds);
-const BASE = values.url;
+const ARRIVE = Number(values.arrive);
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const TIMEOUT_MS = 10_000;
-
-// Out of 100 actions: people look far more often than they order.
-const MIX: Record<Action, number> = {
-  "Search the map": 45,
-  "Open a gig": 25,
-  "Send a message": 15,
-  "Open a chat": 10,
-  "Place an order": 5,
-};
-
-const times = Object.fromEntries(
-  Object.keys(MIX).map((name) => [name, [] as number[]])
-) as Record<Action, number[]>;
-const errors: Partial<Record<Action, string[]>> = {};
+const MESSAGES_EACH = 20; // already in every chat
 
 // The real times, not buckets: a test keeps few enough of them to sort.
 const at = (sorted: number[], p: number) =>
   sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
 
+// One in five people offers a gig, somewhere in a city. Everybody has written with
+// one of them before.
+async function seed(db: Client, tag: string) {
+  const ustads = Math.max(2, Math.ceil(PEOPLE / 5));
+  await db.query(
+    `INSERT INTO "Profession" (id, title) VALUES ('plumber-' || $1, 'Plumber') ON CONFLICT (title) DO NOTHING`,
+    [tag]
+  );
+  await db.query(
+    `INSERT INTO "User" (id, name, email)
+     SELECT $1 || '-' || n, 'Load test ' || n, $1 || '-' || n || '@example.test' FROM generate_series(0, $2::int - 1) n`,
+    [tag, PEOPLE]
+  );
+  await db.query(
+    `INSERT INTO "Gig" (id, title, description, rate, range, latitude, longitude, "professionId", "userId")
+     SELECT $1 || '-gig-' || n, 'Load test ' || n, repeat('Repairs, done on the same day. ', 10), 10, 5,
+            33.4 + random() * 0.6, 72.75 + random() * 0.6,
+            (SELECT id FROM "Profession" WHERE title = 'Plumber'), $1 || '-' || n
+     FROM generate_series(0, $2::int - 1) n`,
+    [tag, ustads]
+  );
+  await db.query(
+    `INSERT INTO "Chat" (id, "senderId", "receiverId")
+     SELECT $1 || '-chat-' || n, $1 || '-' || n, $1 || '-' || ((n + 1) % $3::int) FROM generate_series(0, $2::int - 1) n`,
+    [tag, PEOPLE, ustads]
+  );
+  // One message of each chat after the other, as they'd have come in.
+  await db.query(
+    `INSERT INTO "Message" (id, "senderId", "chatId", text, at)
+     SELECT $1 || '-m-' || n || '-' || m, $1 || '-' || n, $1 || '-chat-' || n, 'Can you come tomorrow, please?',
+            now() - interval '1 day' + m * interval '1 minute'
+     FROM generate_series(1, $3::int) m, generate_series(0, $2::int - 1) n`,
+    [tag, PEOPLE, MESSAGES_EACH]
+  );
+  await db.query("ANALYZE");
+  return ustads;
+}
+
 async function main() {
   const database = new URL(requireEnv("DATABASE_URL"));
-  if (!LOCAL.has(new URL(BASE).hostname) || !LOCAL.has(database.hostname))
+  if (!LOCAL.has(new URL(values.url!).hostname) || !LOCAL.has(database.hostname))
     throw new Error("The load test only runs against this computer.");
   const secret = requireEnv("NEXTAUTH_SECRET");
-  if (!(RATE > 0) || !(SECONDS > 0)) throw new Error("--rate and --seconds are numbers over 0.");
+  if ([PEOPLE, THREADS, EVERY, SECONDS, ARRIVE].some((n) => !(n > 0)))
+    throw new Error("All the options are numbers over 0.");
 
-  // Enough people that nobody meets a rate limit.
-  const share = (action: Action) => (MIX[action] / 100) * RATE;
-  const people = Math.max(
-    10,
-    Math.ceil((share("Place an order") * Math.max(SECONDS, 600)) / LIMITS.order.max),
-    Math.ceil((share("Send a message") * 60) / LIMITS.message.max) * 2
-  );
-
+  const db = new Client({ connectionString: database.href });
+  await db.connect();
   const tag = `loadtest-${Date.now()}`;
-  const sockets: Socket[] = [];
+  const threads: Worker[] = [];
   try {
-    const make = (n: number | string) =>
-      prisma.user.create({
-        data: { name: `Load test ${n}`, email: `${tag}-${n}@example.test` },
-      });
-    const owner = await make("owner");
-    const profession = await prisma.profession.upsert({
-      where: { title: "Plumber" },
-      update: {},
-      create: { title: "Plumber" },
-    });
-    const gig = await prisma.gig.create({
-      data: {
-        title: "Load test", description: "Load test", rate: 1, range: 1,
-        latitude: 33.7, longitude: 73.05,
-        professionId: profession.id, userId: owner.id,
-      },
-    });
-    const visitors = await Promise.all(
-      Array.from({ length: people }, async (_, n) => {
-        const user = await make(n);
-        const token = await encode({
-          token: { id: user.id, email: user.email, name: user.name },
-          secret,
+    const ustads = await seed(db, tag);
+    console.log(
+      `${PEOPLE} people in ${THREADS} threads, each with an action every ${EVERY} s: ` +
+        `${Math.round(PEOPLE / EVERY)} a second, for ${SECONDS} s…`
+    );
+    const begin = Date.now() + 3000; // all the threads are awake by then
+    const results = await Promise.all(
+      Array.from({ length: THREADS }, (_, thread) => {
+        const job: Job = {
+          url: values.url!, tag, secret, ustads, begin, thread,
+          threads: THREADS, people: PEOPLE, every: EVERY, seconds: SECONDS, arrive: ARRIVE,
+        };
+        const worker = new Worker(new URL("./load-test-thread.ts", import.meta.url), {
+          workerData: job,
+          execArgv: ["--import", "tsx"],
         });
-        const chat = await prisma.chat.create({
-          data: { senderId: user.id, receiverId: owner.id },
+        threads.push(worker);
+        return new Promise<Result>((resolve, reject) => {
+          worker.once("message", resolve);
+          worker.once("error", reject);
         });
-        const cookie = `next-auth.session-token=${token}`;
-        const socket = io(BASE, { extraHeaders: { cookie }, transports: ["websocket"] });
-        sockets.push(socket);
-        await new Promise<void>((resolve, reject) => {
-          socket.once("connect", resolve);
-          socket.once("connect_error", reject);
-        });
-        return { cookie, chat, socket };
       })
     );
-
-    const fetchAll = async (path: string, cookie: string, init?: RequestInit) => {
-      const response = await fetch(BASE + path, {
-        ...init,
-        redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { cookie, "Content-Type": "application/json" },
-      });
-      await response.text(); // a person waits for the last byte
-      if (!response.ok) throw new Error(`status ${response.status}`);
-    };
-
-    type Visitor = (typeof visitors)[number];
-    const actions: Record<Action, (v: Visitor) => Promise<unknown>> = {
-      "Search the map": (v) =>
-        fetchAll("/api/gigs?north=33.8&south=33.6&east=73.2&west=72.9", v.cookie),
-      "Open a gig": (v) => fetchAll(`/gigs/${gig.id}`, v.cookie),
-      "Open a chat": (v) => fetchAll(`/chats/${v.chat.id}`, v.cookie),
-      "Place an order": (v) =>
-        fetchAll(`/api/gigs/${gig.id}/orders`, v.cookie, {
-          method: "POST",
-          body: JSON.stringify({
-            rate: "1", job_type: "FIX", requirements: "Made by the load test",
-          }),
-        }),
-      "Send a message": async (v) => {
-        const reply = await v.socket
-          .timeout(TIMEOUT_MS)
-          .emitWithAck("message:send", { chatId: v.chat.id, text: "Load test" });
-        if (!reply.ok) throw new Error(reply.error);
-      },
-    };
-
-    // Open each page once first: a server that has just started is slow.
-    for (const action of Object.values(actions)) await action(visitors[0]);
-
-    console.log(`${people} people, ${RATE} actions a second, for ${SECONDS} s…`);
-    const deck = Object.entries(MIX).flatMap(([name, n]) =>
-      Array<Action>(n).fill(name as Action)
-    );
-    const running: Promise<void>[] = [];
-    const total = Math.round(RATE * SECONDS);
-    const begin = performance.now();
-    for (let n = 0; n < total; n++) {
-      // A new action starts when it's due, even if earlier ones aren't answered
-      // yet, as with real people. Waiting for them would hide the queue. And an
-      // action that we start late is timed from when it was due.
-      const due = begin + (n / RATE) * 1000;
-      const early = due - performance.now();
-      if (early > 0) await new Promise((r) => setTimeout(r, early));
-      const name = deck[(n * 37) % deck.length]; // 37 shares no factor with 100
-      const visitor = visitors[n % visitors.length];
-      running.push(
-        actions[name](visitor).then(
-          () => void times[name].push(performance.now() - due),
-          (error) => void (errors[name] ??= []).push(String(error.message ?? error))
-        )
-      );
-    }
-    await Promise.all(running);
-    report();
+    report(results);
   } finally {
-    sockets.forEach((s) => s.disconnect());
-    await cleanUp(tag);
-    await prisma.$disconnect();
+    await Promise.all(threads.map((t) => t.terminate()));
+    await cleanUp(db, tag);
+    await db.end();
   }
 }
 
-function report() {
-  let missed = false;
-  console.log("\naction            count  errors     p50     p95     p99   target (p95, p99)");
+function report(results: Result[]) {
+  const ms = (sorted: number[], p: number) =>
+    (sorted.length ? `${at(sorted, p).toFixed(0)} ms` : "-").padStart(10);
+  const join = (pick: (r: Result) => number[] | undefined) =>
+    results.flatMap((r) => pick(r) ?? []).sort((a, b) => a - b);
+
+  const opened = join((r) => r.opened);
+  console.log(
+    `\nlive connection: ${opened.length} of ${PEOPLE} people got one, ` +
+      `p95${ms(opened, 95)}; ${results.reduce((n, r) => n + r.online, 0)} online at the end; ` +
+      `${results.reduce((n, r) => n + r.heard, 0)} messages reached them while arriving`
+  );
+  let missed = opened.length < PEOPLE * AVAILABILITY;
+  console.log("\naction            count  errors       p50       p95       p99   target (p95, p99)");
   for (const name of Object.keys(TARGETS) as Action[]) {
-    const sorted = times[name].sort((a, b) => a - b);
-    const wrong = errors[name]?.length ?? 0;
-    const count = sorted.length + wrong;
+    const sorted = join((r) => r.times[name]);
+    const wrong = results.flatMap((r) => r.errors[name] ?? []);
+    const count = sorted.length + wrong.length;
     const target = TARGETS[name];
     const ok =
       sorted.length > 0 &&
@@ -185,25 +149,30 @@ function report() {
       at(sorted, 99) <= target.p99 &&
       sorted.length / count >= AVAILABILITY;
     missed ||= !ok;
-    const ms = (p: number) =>
-      (sorted.length ? `${at(sorted, p).toFixed(0)} ms` : "-").padStart(8);
     console.log(
-      `${name.padEnd(16)} ${String(count).padStart(6)}  ${String(wrong).padStart(6)}${ms(50)}${ms(95)}${ms(99)}   ` +
-        `${target.p95} ms, ${target.p99} ms  ${ok ? "met" : "MISSED"}`
+      `${name.padEnd(16)} ${String(count).padStart(6)}  ${String(wrong.length).padStart(6)}` +
+        `${ms(sorted, 50)}${ms(sorted, 95)}${ms(sorted, 99)}   ` +
+        `${target.p95} ms, ${target.p99} ms  ${ok ? "met" : "MISSED"}` +
+        (wrong.length ? `  (${[...new Set(wrong)].join("; ")})` : "")
     );
   }
-  for (const [name, messages] of Object.entries(errors))
-    console.log(`${name}: ${[...new Set(messages)].join("; ")}`);
+  // If our own threads were late, the times above say more about them than about Ustad.
+  const late = Math.max(...results.map((r) => r.late));
+  console.log(`\nour own threads started actions up to ${late.toFixed(0)} ms late`);
   if (missed) process.exitCode = 1;
 }
 
-async function cleanUp(tag: string) {
-  const mine = { email: { startsWith: `${tag}-` } };
-  await prisma.message.deleteMany({ where: { sender: mine } });
-  await prisma.chat.deleteMany({ where: { sender: mine } });
-  await prisma.order.deleteMany({ where: { user: mine } });
-  await prisma.gig.deleteMany({ where: { user: mine } });
-  await prisma.user.deleteMany({ where: mine }); // notifications go with them
+async function cleanUp(db: Client, tag: string) {
+  const mine = `LIKE '${tag}-%'`;
+  await db.query(`DELETE FROM "Message" WHERE "senderId" ${mine}`);
+  // Without this, each deleted chat looks through all the messages that are left.
+  await db.query(`ANALYZE "Message"`);
+  await db.query(`DELETE FROM "Order" WHERE "userId" ${mine}`);
+  await db.query(`DELETE FROM "Notification" WHERE "userId" ${mine}`);
+  await db.query(`DELETE FROM "Chat" WHERE "senderId" ${mine}`);
+  await db.query(`DELETE FROM "Gig" WHERE "userId" ${mine}`);
+  await db.query(`DELETE FROM "User" WHERE id ${mine}`);
+  await db.query(`DELETE FROM "Profession" p WHERE id = 'plumber-${tag}' AND NOT EXISTS (SELECT FROM "Gig" g WHERE g."professionId" = p.id)`);
 }
 
 main().catch(fail);

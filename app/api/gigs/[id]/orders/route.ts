@@ -4,7 +4,8 @@ import { orderSchema } from "../../../../validationSchemas";
 import { getServerSession } from "next-auth";
 import authOptions from "@/app/auth/authOptions";
 import { notify } from "@/app/lib/notifications";
-import limiter, { tooMany } from "@/app/lib/rateLimit";
+import { tooMany } from "@/app/lib/rateLimit";
+import shared from "@/app/lib/shared";
 
 export async function POST(
   request: NextRequest,
@@ -31,7 +32,7 @@ export async function POST(
       { status: 400 }
     );
 
-  const wait = limiter.take("order", session.user.id);
+  const wait = await shared.take(["order", session.user.id]);
   if (wait) return tooMany(wait);
 
   const newOrder = await prisma.order.create({

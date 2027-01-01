@@ -39,23 +39,46 @@ errors, p50, p95 and p99 of the last ten minutes. Read p99 with care when the co
 ## Load test
 
 ```bash
-npm run build && npm start        # in one terminal
-npm run load-test -- --rate 20 --seconds 30
+npm run build && WEB_CONCURRENCY=3 npm start        # in one terminal
+npm run load-test                                   # in another
 ```
 
-It plays many people at once, prints what they waited, and fails if a target is missed. It refuses to run
-against anything but this computer, and deletes what it made.
+It plays 10,000 people from four threads. All of them open the app within a minute, keep their live connection
+open, and then each does something once a minute: 167 actions a second. It prints what they waited, and fails if a
+target is missed. It refuses to run against anything but this computer, and deletes what it made. Sign-ins aren't in it.
 
-On 2027-01-01, on a 4-core machine that ran the app, the database and the test together, with 20,000 gigs.
-Each row is one run, one after the other, of 20, 15 and 15 seconds:
+**What we changed because of it**, on 2027-01-01, on a 4-core machine that ran the app, the database and the test
+together. Each row is one run, with 30 to 60 seconds of actions:
 
-| Actions a second | Search the map, p95 | Open a gig, p95 | Targets |
-| --- | --- | --- | --- |
-| 20 | 23 ms | 26 ms | met |
-| 100 | 29 ms | 75 ms | met |
-| 150 | 3,101 ms | 3,026 ms | missed |
+| Version | Got a live connection | Open a gig, p95 | Actions that failed | Targets |
+| --- | --- | --- | --- | --- |
+| The first version (834b0e1) with 100 people, each with an action every 10 s | 100 of 100 | 23 ms | 0 | met |
+| The first version | 3,576 of 10,000 | of those answered: 306 ms | 65% | missed |
+| 1. Tell only who is watching that you're online | 10,000 | 6,517 ms | 26% | missed |
+| 2. Indexes too | 10,000 | 861 ms | 28% | missed |
+| 3. Three copies of the program too | 10,000 | 47 ms | 0 | met |
+| Three copies and indexes, but telling everybody | 6,192 of 10,000 | of those answered: 235 ms | 79% | missed |
+| Three copies and telling only who is watching, but no indexes | 10,000 | 162 ms | 0 | met |
 
-Near the limit, runs differ a lot. These show the shape, not what the real server can do.
+An action fails when there's no answer within 10 seconds. Near the limit, runs differ a lot. These show the shape, not
+what the real server can do.
+
+1. **Presence.** Everybody who came online was announced to everybody else, so 10,000 arrivals would make 50 million
+   messages. Now only the people who have a chat with that person open are told. Asking every few seconds instead would
+   have made thousands of requests a second that mostly bring no news.
+2. **Indexes** for the messages of a chat, and for the chats, orders and gigs of a person. They didn't help while the
+   program itself was the bottleneck. With three copies, opening a chat went from 246 ms to 62 ms (p95).
+3. **Copies.** One process does nearly all its work on one core, and it was full while the database had little to do. The
+   work is spread over building pages, with no single slow spot to fix. `WEB_CONCURRENCY` copies now share one port. A
+   faster core would have helped only a little, and several computers would need a load balancer and a shared store.
+
+## Several copies
+
+`WEB_CONCURRENCY` says how many run (1 if it isn't set). The first process starts them, replaces one that dies, and holds
+what they share: limits, response times, and who is online (`app/lib/shared.ts`). Live events go from one copy to
+the others through Socket.IO's cluster adapter. Each copy has its own 10 database connections.
+
+It's all in the memory of one computer. A second computer would need a shared place for it, such as Redis.
 
 ## Backups
 
@@ -92,7 +115,6 @@ Keep the old database until you've looked around.
 | Orders | 10 in 10 minutes | one person |
 | Messages | 40 a minute | one person |
 
-They are in `app/lib/rateLimit.ts`, and in this process's memory: a restart clears them, and a second server
-would need a shared place for them. Limits for an internet address are loose because mobile networks put many people
+They are in `app/lib/rateLimit.ts`, and in memory: a restart clears them. All copies share them. Limits for an internet address are loose because mobile networks put many people
 behind one. If there is more than one proxy in front of Ustad (a CDN and a platform's router, say), set
 `PROXY_HOPS` to their number, or people will share a limit that isn't theirs.

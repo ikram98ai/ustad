@@ -39,3 +39,7 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run build
       - run: npm test
+      # And the same with several copies of the program, which share limits and live chat.
+      - run: npm test
+        env:
+          WEB_CONCURRENCY: 3

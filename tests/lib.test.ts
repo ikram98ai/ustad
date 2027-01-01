@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clientIp } from "../app/lib/clientIp";
 import { bucketEnd, bucketOf, Metrics, routeName } from "../app/lib/metrics";
+import { Presence } from "../app/lib/presence";
 import { LIMITS, RateLimiter } from "../app/lib/rateLimit";
 
 test("a percentile is at most one bucket too high", () => {
@@ -63,6 +64,30 @@ test("a limit lets `max` through, then opens again one by one", () => {
   now = windowMs; // the first one is out of the window, the second isn't
   assert.equal(limiter.take("order", "rashid"), 0);
   assert.equal(limiter.take("order", "rashid"), 1);
+});
+
+test("when one of several limits is reached, none is counted", () => {
+  const limiter = new RateLimiter(() => 0);
+  for (let i = 0; i < LIMITS.signInHere.max; i++)
+    assert.equal(limiter.takeAll(["signInHere", "a"], ["signInEmail", "b"]), 0);
+  for (let i = 0; i < 100; i++) assert.ok(limiter.takeAll(["signInHere", "a"], ["signInEmail", "b"]) > 0);
+  assert.equal(limiter.wait("signInEmail", "b"), 0);
+});
+
+test("a person is online until the last connection is gone, in every process", () => {
+  const presence = new Presence();
+  assert.equal(presence.arrive("salma", 1), true);
+  assert.equal(presence.arrive("salma", 2), false);
+  assert.equal(presence.arrive("salma", 2), false);
+  assert.equal(presence.leave("salma", 1), false);
+  assert.equal(presence.leave("salma", 2), false);
+  assert.equal(presence.isOnline("salma"), true);
+  assert.equal(presence.leave("salma", 2), true);
+  assert.equal(presence.isOnline("salma"), false);
+  assert.equal(presence.leave("salma", 2), false); // nothing left to take away
+  presence.arrive("salma", 1);
+  presence.forget(1); // that process died
+  assert.equal(presence.isOnline("salma"), false);
 });
 
 test("a use can be taken back, and old people are forgotten", () => {

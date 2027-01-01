@@ -1,6 +1,5 @@
-// How often one person may do something. The counts are in this process's memory,
-// which is right while Ustad is one process (see the README): a restart forgets
-// them, and a second process would need them in a shared place.
+// How often one person may do something. The counts are in memory, so a restart
+// forgets them. All processes share the ones in shared.ts.
 
 const MINUTE = 60_000;
 
@@ -51,8 +50,13 @@ export class RateLimiter {
 
   // Both at once: seconds to wait, or 0 and it's counted.
   take(name: LimitName, who: string) {
-    const seconds = this.wait(name, who);
-    if (!seconds) this.count(name, who);
+    return this.takeAll([name, who]);
+  }
+
+  // The same for several limits: if one of them is reached, none is counted.
+  takeAll(...uses: [name: LimitName, who: string][]) {
+    const seconds = Math.max(...uses.map(([name, who]) => this.wait(name, who)));
+    if (!seconds) uses.forEach(([name, who]) => this.count(name, who));
     return seconds;
   }
 
@@ -84,15 +88,6 @@ export class RateLimiter {
       if (times[times.length - 1] <= now - windowMs) this.used.delete(key);
   }
 }
-
-declare global {
-  var rateLimiter: RateLimiter | undefined;
-}
-
-// Next bundles each route on its own, so the one instance lives on globalThis.
-const limiter = (globalThis.rateLimiter ??= new RateLimiter());
-
-export default limiter;
 
 export const tooMany = (seconds: number) =>
   Response.json(
